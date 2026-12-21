@@ -55,3 +55,11 @@ System UI font for text; `ui-monospace` for numbers and readouts. Base 16 px on 
 | `--warn` | warnings |
 | `--danger` | e-stop, link lost, under-voltage now |
 | `--focus` | keyboard focus ring |
+
+## History page (plan 0009)
+
+Desktop first (works from 768 px). One chart per channel group, stacked, sharing a fixed time
+window (1, 5 or 10 minutes) and a synced cursor that reads every value. Events are dashed markers
+across every chart (red for stop, amber for power, grey otherwise) and a list beneath. Series take
+`--series-1…4` in order; flags draw as filled steps in the danger and warn colours. Times are
+24-hour British. A channel the page doesn't know still draws, under its group name.

@@ -27,7 +27,7 @@ export function Harness() {
   useEffect(() => {
     void fetch("/api/inventory").then(async (r) => setInventory((await r.json()) as Inventory));
     link.current = new RobotLink(
-      (m) => (m.type === "telemetry" ? setTelemetry(m) : setLastEvent(m)),
+      (m) => (m.type === "telemetry" ? setTelemetry(m) : m.type === "event" ? setLastEvent(m) : undefined),
       setConnected,
     );
     return () => link.current?.close();

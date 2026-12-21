@@ -83,3 +83,9 @@ saved. Further options if needed: hardware MJPEG decode (`mjpeg_v4l2m2m`, also c
 `vcgencmd get_throttled` read `0x50000` after the first driving session: the Pi had been
 under-voltage and throttled since boot (not at the moment of reading). Check the USB-C supply
 (5.1 V, 3 A) and whether the HAT feeds the Pi from the batteries under motor load.
+
+## SD card use (plan 0009)
+
+Driving sessions are saved to `~/lancelot/logs/YYYY-MM-DD/HHMMSS.jsonl.gz`, one per time someone
+takes control. Writes are batched every 5 seconds. First real session (2026-12-21, 32 s): 6.5 KB,
+so about 12 KB a minute, or 0.7 MB an hour of driving. Retention keeps 30 days and at most 2 GB.

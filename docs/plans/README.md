@@ -13,9 +13,9 @@
 | # | Plan |
 |---|---|
 | 0006 | Deploy loop and autostart |
-| 0007 | Fast follow: sensors |
 | 0008 | Stretch: Python client and examples |
-| 0009 | [Telemetry history and session logs](0009-telemetry-history.md) (approved, after 0005) |
+| 0007 | [Sensors and obstacle stop](0007-sensors-and-obstacle-stop.md) (approved) |
+| 0009 | [Telemetry history and session logs](0009-telemetry-history.md) (done) |
 
 ## Ideas (not yet planned)
 

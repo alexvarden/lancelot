@@ -76,8 +76,16 @@ class ClearEStop(_Message):
     type: Literal["clear_estop"] = "clear_estop"
 
 
+class Ping(_Message):
+    """Answered at once with a `pong` carrying the same id: the client times the round trip."""
+
+    type: Literal["ping"] = "ping"
+    id: int
+
+
 ClientMessage = Annotated[
-    Acquire | Release | Drive | Move | MoveJoint | EStop | ClearEStop, Field(discriminator="type")
+    Acquire | Release | Drive | Move | MoveJoint | EStop | ClearEStop | Ping,
+    Field(discriminator="type"),
 ]
 client_message_adapter: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
 
@@ -113,6 +121,13 @@ class PowerStatus(_Message):
     throttled_since_boot: bool
 
 
+class VideoStats(_Message):
+    """The video service as the robot sees it (from mediamtx)."""
+
+    bitrate_kbps: float
+    viewers: int
+
+
 class Telemetry(_Message):
     """Robot state, sent to every client at `telemetry_hz`."""
 
@@ -124,6 +139,7 @@ class Telemetry(_Message):
     joints: dict[str, float]
     cpu_temp_c: float | None
     power: PowerStatus | None
+    video: VideoStats | None = None
 
 
 class EventCode(StrEnum):
@@ -149,5 +165,10 @@ class Event(_Message):
     detail: str = ""
 
 
-ServerMessage = Annotated[Telemetry | Event, Field(discriminator="type")]
+class Pong(_Message):
+    type: Literal["pong"] = "pong"
+    id: int
+
+
+ServerMessage = Annotated[Telemetry | Event | Pong, Field(discriminator="type")]
 server_message_adapter: TypeAdapter[ServerMessage] = TypeAdapter(ServerMessage)

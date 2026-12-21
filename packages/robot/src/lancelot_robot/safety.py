@@ -66,6 +66,11 @@ class SafetyGovernor:
         self._last_tick = now_seconds
 
     @property
+    def holder(self) -> ClientId | None:
+        """Who holds the lease, if anyone."""
+        return self._holder
+
+    @property
     def estop_active(self) -> bool:
         """Whether an e-stop is latched."""
         return self._estop

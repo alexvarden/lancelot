@@ -21,7 +21,7 @@ export function StatesIndex() {
         ))}
       </ul>
       <p>
-        <a href="#/">Live robot</a> · <a href="#/harness">Harness (dev)</a> · <a href="#/gallery">Gallery (dev)</a>
+        <a href="#/">Live robot</a> · <a href="#/mock/history">History (prototype)</a> · <a href="#/harness">Harness (dev)</a> · <a href="#/gallery">Gallery (dev)</a>
       </p>
     </main>
   );

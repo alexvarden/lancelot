@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
+from lancelot_protocol.history import HistoryResponse, SessionSummary
 from lancelot_protocol.inventory import Inventory
 from lancelot_protocol.messages import ClientMessage, ServerMessage
 
@@ -24,6 +25,8 @@ class ProtocolBundle(BaseModel):
     client_message: ClientMessage
     server_message: ServerMessage
     inventory: Inventory
+    history: HistoryResponse
+    sessions: list[SessionSummary]
 
 
 def protocol_json_schema() -> str:

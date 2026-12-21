@@ -108,7 +108,21 @@ $ make robot-start        # real hardware, serves the UI
 $ make robot-stop video-stop
 ```
 
-Tracks off the ground the first time after any change. The page shows a millisecond clock under
+Desktop history: http://lancelot.local:8000/#/history (or the History button on wide screens):
+the last 10 minutes as graphs, events, and saved sessions to download. Sessions are files under
+`~/lancelot/logs/` on the robot, one per time someone takes control:
+
+```console
+$ curl -s http://lancelot.local:8000/api/sessions
+[{"id":"2026-12-21-131943","started_at":1797859183.6,"duration_seconds":32.3,"size_bytes":6528}]
+$ curl -s -o session.jsonl.gz http://lancelot.local:8000/api/sessions/2026-12-21-131943
+$ gzip -dc session.jsonl.gz | head -c 200
+{"type":"header","started_at":…,"commit":"…","robot":{…}}
+```
+
+The in-memory history starts empty whenever the robot server restarts; saved sessions don't.
+
+Tracks off the ground the first time after any change. The harness page (`#/harness`) shows a millisecond clock under
 the video: point the webcam at the screen and compare the two clocks to measure delay
 (298 ms median on 2026-12-21).
 
@@ -131,7 +145,7 @@ The robot-side step-in points (fresh card → provisioned → scanned) arrive wi
 
 ```console
 $ make e2e
-  6 passed (4.2s)
+  8 passed
 ```
 
 ```console

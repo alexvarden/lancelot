@@ -17,6 +17,41 @@
       "title": "Acquire",
       "type": "object"
     },
+    "Channel": {
+      "additionalProperties": false,
+      "description": "One named numeric series. `group` decides which chart it is drawn on.",
+      "properties": {
+        "group": {
+          "title": "Group",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "unit",
+        "group",
+        "values"
+      ],
+      "title": "Channel",
+      "type": "object"
+    },
     "ClearEStop": {
       "additionalProperties": false,
       "description": "Clear a latched e-stop. Only the lease holder, or anyone when no one holds it.",
@@ -140,6 +175,69 @@
       ],
       "title": "EventCode",
       "type": "string"
+    },
+    "HistoryEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "number"
+        }
+      },
+      "required": [
+        "t",
+        "code",
+        "detail"
+      ],
+      "title": "HistoryEvent",
+      "type": "object"
+    },
+    "HistoryResponse": {
+      "additionalProperties": false,
+      "description": "Column-oriented: `t` (unix seconds) and one value list per channel, aligned with `t`.\n\n`seq` is the last sample's sequence number: pass it back as `since` to get only newer samples.",
+      "properties": {
+        "channels": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Channel"
+          },
+          "title": "Channels",
+          "type": "object"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/HistoryEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "t": {
+          "items": {
+            "type": "number"
+          },
+          "title": "T",
+          "type": "array"
+        }
+      },
+      "required": [
+        "seq",
+        "t",
+        "channels",
+        "events"
+      ],
+      "title": "HistoryResponse",
+      "type": "object"
     },
     "Inventory": {
       "additionalProperties": false,
@@ -294,6 +392,49 @@
       "title": "MoveJoint",
       "type": "object"
     },
+    "Ping": {
+      "additionalProperties": false,
+      "description": "Answered at once with a `pong` carrying the same id: the client times the round trip.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "type": {
+          "const": "ping",
+          "default": "ping",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Ping",
+      "type": "object"
+    },
+    "Pong": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "type": {
+          "const": "pong",
+          "default": "pong",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Pong",
+      "type": "object"
+    },
     "PowerStatus": {
       "additionalProperties": false,
       "description": "The Pi's own power flags, the only power reading this robot has.\n\nThe green HAT can't measure the batteries, but it feeds the Pi from them, so a sagging or flat\nbattery shows up here as under-voltage.",
@@ -339,6 +480,35 @@
         "type"
       ],
       "title": "Release",
+      "type": "object"
+    },
+    "SessionSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_seconds": {
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "started_at": {
+          "title": "Started At",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "started_at",
+        "duration_seconds",
+        "size_bytes"
+      ],
+      "title": "SessionSummary",
       "type": "object"
     },
     "Telemetry": {
@@ -399,6 +569,17 @@
           "default": "telemetry",
           "title": "Type",
           "type": "string"
+        },
+        "video": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VideoStats"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -409,7 +590,8 @@
         "drive",
         "joints",
         "cpu_temp_c",
-        "power"
+        "power",
+        "video"
       ],
       "title": "Telemetry",
       "type": "object"
@@ -462,6 +644,26 @@
       ],
       "title": "VideoInventory",
       "type": "object"
+    },
+    "VideoStats": {
+      "additionalProperties": false,
+      "description": "The video service as the robot sees it (from mediamtx).",
+      "properties": {
+        "bitrate_kbps": {
+          "title": "Bitrate Kbps",
+          "type": "number"
+        },
+        "viewers": {
+          "title": "Viewers",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bitrate_kbps",
+        "viewers"
+      ],
+      "title": "VideoStats",
+      "type": "object"
     }
   },
   "description": "Not sent on the wire: a single root so one schema file carries every shared type.\n\nExported in serialization mode so fields with defaults (like `type`) are required in the\ngenerated TypeScript, which lets the UI narrow unions on `type`.",
@@ -475,6 +677,7 @@
           "estop": "#/$defs/EStop",
           "joint": "#/$defs/MoveJoint",
           "move": "#/$defs/Move",
+          "ping": "#/$defs/Ping",
           "release": "#/$defs/Release"
         },
         "propertyName": "type"
@@ -500,9 +703,15 @@
         },
         {
           "$ref": "#/$defs/ClearEStop"
+        },
+        {
+          "$ref": "#/$defs/Ping"
         }
       ],
       "title": "Client Message"
+    },
+    "history": {
+      "$ref": "#/$defs/HistoryResponse"
     },
     "inventory": {
       "$ref": "#/$defs/Inventory"
@@ -511,6 +720,7 @@
       "discriminator": {
         "mapping": {
           "event": "#/$defs/Event",
+          "pong": "#/$defs/Pong",
           "telemetry": "#/$defs/Telemetry"
         },
         "propertyName": "type"
@@ -521,15 +731,27 @@
         },
         {
           "$ref": "#/$defs/Event"
+        },
+        {
+          "$ref": "#/$defs/Pong"
         }
       ],
       "title": "Server Message"
+    },
+    "sessions": {
+      "items": {
+        "$ref": "#/$defs/SessionSummary"
+      },
+      "title": "Sessions",
+      "type": "array"
     }
   },
   "required": [
     "client_message",
     "server_message",
-    "inventory"
+    "inventory",
+    "history",
+    "sessions"
   ],
   "title": "Protocol",
   "type": "object"

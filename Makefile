@@ -62,6 +62,7 @@ provision: ## One-off robot setup (asks for the Pi password the first time only)
 	ssh -t $(ROBOT) 'sudo bash $(ROBOT_DIR)/deploy/provision.sh'
 
 sync: build ## Copy the code and built UI to the robot and install its venv
+	git rev-parse --short HEAD > .commit
 	rsync -a --delete --exclude-from=deploy/rsync-exclude.txt ./ $(ROBOT):$(ROBOT_DIR)/
 	ssh $(ROBOT) 'cd $(ROBOT_DIR) && ([ -d .venv ] || $(ROBOT_UV) venv -q --system-site-packages --python /usr/bin/python3) && $(ROBOT_UV) sync -q --frozen --no-dev --package lancelot-robot'
 
@@ -75,7 +76,7 @@ video-stop: ## Stop webcam streaming on the robot
 	ssh $(ROBOT) 'sudo systemctl stop lancelot-video'
 
 robot-start: ## Start the robot server on real hardware (transient systemd unit), UI at http://lancelot.local:8000
-	ssh $(ROBOT) 'sudo systemctl stop lancelot-robot 2>/dev/null; sudo systemd-run --quiet --unit=lancelot-robot --uid=lancelot --working-directory=$$HOME/lancelot -E LANCELOT_HARDWARE=real -E LANCELOT_CONFIG_PATH=robot.toml -E LANCELOT_HOST=0.0.0.0 -E LANCELOT_WEB_DIR=apps/web/dist $$HOME/lancelot/.venv/bin/lancelot-robot && sleep 3 && curl -sf http://127.0.0.1:8000/api/health'
+	ssh $(ROBOT) 'sudo systemctl stop lancelot-robot 2>/dev/null; sudo systemd-run --quiet --unit=lancelot-robot --uid=lancelot --working-directory=$$HOME/lancelot -E LANCELOT_HARDWARE=real -E LANCELOT_CONFIG_PATH=robot.toml -E LANCELOT_HOST=0.0.0.0 -E LANCELOT_WEB_DIR=apps/web/dist -E LANCELOT_SESSIONS_DIR=logs $$HOME/lancelot/.venv/bin/lancelot-robot && sleep 3 && curl -sf http://127.0.0.1:8000/api/health'
 
 robot-stop: ## Stop the robot server
 	ssh $(ROBOT) 'sudo systemctl stop lancelot-robot'
