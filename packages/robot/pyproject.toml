@@ -14,6 +14,7 @@ dependencies = [
 lancelot-robot = "lancelot_robot.__main__:main"
 lancelot-scan = "lancelot_robot.scan.__main__:main"
 lancelot-video-config = "lancelot_robot.video:main"
+lancelot-motors-off = "lancelot_robot.motors_off:main"
 
 [build-system]
 requires = ["hatchling"]

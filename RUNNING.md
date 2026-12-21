@@ -98,16 +98,20 @@ ok    inventory matches robot.toml
 smoke passed
 ```
 
-Drive it: start video and the server on the robot (transient systemd units until plan 0006
-makes them start on boot), then open http://lancelot.local:8000.
+The robot starts its two services at boot (`lancelot-video`, `lancelot-robot`) and restarts them
+if they crash: power it on and open http://lancelot.local:8000 (about 33 s after power-on, measured).
+To put new code on it:
 
 ```console
-$ make video-start        # mediamtx + ffmpeg, config generated from robot.toml
-active
-$ make robot-start        # real hardware, serves the UI
-{"ok":true,"estop":false}
-$ make robot-stop video-stop
+$ make deploy             # build, copy, restart, wait until it answers
+deployed and answering in 3 s after restart
+$ make status             # are both up, and since when?
+$ make logs               # follow both services
+$ make restart / make stop
 ```
+
+If the server ever stops, for any reason including a crash, systemd drives every motor pin low
+(`lancelot-motors-off`, ADR 0010).
 
 Desktop history: http://lancelot.local:8000/#/history (or the History button on wide screens):
 the last 10 minutes as graphs, events, and saved sessions to download. Sessions are files under
