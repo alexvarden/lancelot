@@ -34,6 +34,9 @@ export type MinDeg = number;
 export type Name1 = string;
 export type Joints = JointInventory[];
 export type Name2 = string;
+export type Line = boolean;
+export type ObstacleStopM = number;
+export type Range = boolean;
 export type Path = string;
 export type RtspPort = number;
 export type WhepPort = number;
@@ -46,10 +49,15 @@ export type Estop = boolean;
  * Who holds the control lease, from the receiving client's point of view.
  */
 export type LeaseHolder = "none" | "you" | "other";
+export type Left2 = boolean;
+export type Middle = boolean;
+export type Right2 = boolean;
+export type ObstacleReason = "near" | "no_reading";
 export type ThrottledNow = boolean;
 export type ThrottledSinceBoot = boolean;
 export type UnderVoltageNow = boolean;
 export type UnderVoltageSinceBoot = boolean;
+export type DistanceM = number | null;
 export type Seq1 = number;
 export type Type8 = "telemetry";
 export type BitrateKbps = number;
@@ -67,7 +75,9 @@ export type EventCode =
   | "estop_cleared"
   | "unknown_joint"
   | "not_fitted"
-  | "bad_message";
+  | "bad_message"
+  | "obstacle_stop"
+  | "obstacle_clear";
 export type Detail1 = string;
 export type Type9 = "event";
 export type Id1 = number;
@@ -185,6 +195,7 @@ export interface Inventory {
   drive: DriveInventory | null;
   joints: Joints;
   name: Name2;
+  sensors: SensorsInventory;
   video: VideoInventory | null;
 }
 /**
@@ -204,6 +215,14 @@ export interface JointInventory {
   name: Name1;
 }
 /**
+ * Which sensors are fitted, and the obstacle stop distance (0 means off).
+ */
+export interface SensorsInventory {
+  line: Line;
+  obstacle_stop_m: ObstacleStopM;
+  range: Range;
+}
+/**
  * Ports, not URLs: the client joins them to whatever host it reached the robot on.
  */
 export interface VideoInventory {
@@ -220,7 +239,10 @@ export interface Telemetry {
   estop: Estop;
   joints: Joints1;
   lease: LeaseHolder;
+  line: LineReading | null;
+  obstacle: ObstacleReason | null;
   power: PowerStatus | null;
+  range: RangeReading | null;
   seq: Seq1;
   type: Type8;
   video: VideoStats | null;
@@ -236,6 +258,14 @@ export interface Joints1 {
   [k: string]: number;
 }
 /**
+ * True where that sensor is over a line.
+ */
+export interface LineReading {
+  left: Left2;
+  middle: Middle;
+  right: Right2;
+}
+/**
  * The Pi's own power flags, the only power reading this robot has.
  *
  * The green HAT can't measure the batteries, but it feeds the Pi from them, so a sagging or flat
@@ -246,6 +276,12 @@ export interface PowerStatus {
   throttled_since_boot: ThrottledSinceBoot;
   under_voltage_now: UnderVoltageNow;
   under_voltage_since_boot: UnderVoltageSinceBoot;
+}
+/**
+ * Distance ahead (median of recent readings, for display); None when there's no reading.
+ */
+export interface RangeReading {
+  distance_m: DistanceM;
 }
 /**
  * The video service as the robot sees it (from mediamtx).

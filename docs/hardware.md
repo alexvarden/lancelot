@@ -22,7 +22,8 @@ What is fitted to Lancelot, as found by `make scan` on 2026-12-21. The live sour
 | Right track | L298 channel A | enable 4, forward 15, backward 14 |
 | Camera tilt | PCA9685 channel 11 | `camera_tilt`, 5–80°, centre 40°, **inverted** (higher degrees tilt down) |
 | Webcam | USB, behind a VIA Labs hub | Sunplus "Full HD webcam" (1bcf:2284) at `/dev/video0`, MJPEG up to 1920×1080 @ 30 fps, YUYV 640×480 @ 30 |
-| Ultrasonic | Front, below the camera | Not scanned yet (plan 0007) |
+| Ultrasonic | Front, below the camera | HC-SR04, trigger 11 / echo 8, confirmed by `make scan-sensors`; our own driver reads ±1 cm with no dropouts |
+| Line tracker | Under the front | Board present (Alex) but no sensor changed over a dark surface during the scan: recorded as not fitted |
 | Arm, gripper, pan servo | Not fitted | Channels 0–10 and 12–15 moved nothing |
 
 Adeept's code labels both motors' directions the other way round from what the scan found. Never
@@ -89,3 +90,11 @@ under-voltage and throttled since boot (not at the moment of reading). Check the
 Driving sessions are saved to `~/lancelot/logs/YYYY-MM-DD/HHMMSS.jsonl.gz`, one per time someone
 takes control. Writes are batched every 5 seconds. First real session (2026-12-21, 32 s): 6.5 KB,
 so about 12 KB a minute, or 0.7 MB an hour of driving. Retention keeps 30 days and at most 2 GB.
+
+## Sensors and obstacle stop (plan 0007)
+
+- gpiozero's `DistanceSensor` (read-only check): hand tracked at 25–78 cm, but single readings
+  dropped to ~243 cm dozens of times a minute, and it repeats its last value when echoes stop.
+- Our driver (`hal/real/range.py`, edge timestamps): 20 readings 51.7–56.1 cm, no dropouts.
+- Obstacle stop: forward blocked under 15 cm (nearest reading over 0.5 s) or after 1 s with no
+  reading. Alex's test passed on the robot. ADR 0009.

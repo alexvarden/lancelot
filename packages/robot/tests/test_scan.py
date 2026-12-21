@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 import pytest
 from lancelot_protocol.config import CameraConfig, JointName, MotorPins, RobotConfig
+from lancelot_robot.scan.__main__ import scan_sensors_only
 from lancelot_robot.scan.flow import (
     MOTOR_CHANNELS,
     JointLimits,
@@ -29,8 +30,9 @@ class ScriptedIO:
         self.asked: list[str] = []
 
     def ask(self, prompt: str) -> str:
+        # Out of script: the person just presses Enter (which is "no" to every yes-question).
         self.asked.append(prompt)
-        return self.answers.popleft()
+        return self.answers.popleft() if self.answers else ""
 
     def say(self, text: str) -> None:
         self.said.append(text)
@@ -45,6 +47,8 @@ class FakeRobot:
     servo_moves: list[tuple[int, float]] = field(default_factory=list)
     relaxed: list[int] = field(default_factory=list)
     pulsed: list[MotorChannel] = field(default_factory=list)
+    hand_m: float | None = None
+    line_levels: deque[tuple[int, ...]] = field(default_factory=deque)
 
     def i2c_addresses(self) -> list[int]:
         return self.addresses
@@ -63,6 +67,12 @@ class FakeRobot:
 
     def pause(self, seconds: float) -> None:
         pass
+
+    def range_reading(self, trigger: int, echo: int) -> float | None:
+        return self.hand_m
+
+    def input_levels(self, pins: tuple[int, ...]) -> tuple[int, ...]:
+        return self.line_levels.popleft()
 
 
 def _servo_answers() -> list[str]:
@@ -193,3 +203,55 @@ def test_written_toml_reads_back_to_same_config(limits: list[str]) -> None:
 
 def test_empty_config_writes_name_only() -> None:
     assert RobotConfig.model_validate(tomllib.loads(robot_toml(RobotConfig()))) == RobotConfig()
+
+
+def test_range_fitted_when_the_hand_reads_about_20_cm() -> None:
+    io = ScriptedIO(["no", "no"])  # skip servos and tracks, then Enter for the hand
+    config = run_scan(io, FakeRobot(hand_m=0.21))
+    assert config.range is not None
+    assert (config.range.trigger, config.range.echo) == (11, 8)
+
+
+def test_range_not_fitted_when_no_echo_twice() -> None:
+    io = ScriptedIO(["no", "no"])
+    config = run_scan(io, FakeRobot(hand_m=None))
+    assert config.range is None
+    assert any("not fitted" in line and "obstacle stop is off" in line for line in io.said)
+
+
+def test_line_tracker_mapped_from_which_pin_changes() -> None:
+    # Pins (20, 16, 19) idle high; dark tape pulls one low at a time, but wired right-to-left.
+    levels: deque[tuple[int, ...]] = deque([(1, 1, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)])
+    io = ScriptedIO(["no", "no", "", "", "yes", "", "", ""])
+    config = run_scan(io, FakeRobot(hand_m=None, line_levels=levels))
+    assert config.line is not None
+    assert (config.line.left, config.line.middle, config.line.right) == (19, 16, 20)
+    assert config.line.line_level == "low"
+
+
+def test_line_tracker_not_fitted_when_nothing_changes() -> None:
+    # What the read-only check saw on 2026-12-21: 111 throughout.
+    levels: deque[tuple[int, ...]] = deque([(1, 1, 1)] * 4)
+    io = ScriptedIO(["no", "no", "", "", "yes", "", "", ""])
+    config = run_scan(io, FakeRobot(hand_m=None, line_levels=levels))
+    assert config.line is None
+
+
+def test_sensors_round_trip_through_toml() -> None:
+    levels: deque[tuple[int, ...]] = deque([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
+    io = ScriptedIO(["no", "no", "", "yes", "", "", ""])
+    config = run_scan(io, FakeRobot(hand_m=0.2, line_levels=levels))
+    assert config.range is not None
+    assert config.line is not None
+    assert config.line.line_level == "high"
+    assert RobotConfig.model_validate(tomllib.loads(robot_toml(config))) == config
+
+
+def test_sensor_only_scan_keeps_the_rest_of_the_config() -> None:
+    full = run_scan(ScriptedIO([*_servo_answers(), "yes", "r", "b", "l", "f"]), FakeRobot())
+    io = ScriptedIO(["", "no"])  # hand ok, skip the line tracker
+    merged = scan_sensors_only(io, FakeRobot(hand_m=0.2), full)
+    assert merged.servos == full.servos
+    assert merged.drive == full.drive
+    assert merged.range is not None
+    assert merged.line is None

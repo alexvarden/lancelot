@@ -171,7 +171,9 @@
         "estop_cleared",
         "unknown_joint",
         "not_fitted",
-        "bad_message"
+        "bad_message",
+        "obstacle_stop",
+        "obstacle_clear"
       ],
       "title": "EventCode",
       "type": "string"
@@ -268,6 +270,9 @@
           "title": "Name",
           "type": "string"
         },
+        "sensors": {
+          "$ref": "#/$defs/SensorsInventory"
+        },
         "video": {
           "anyOf": [
             {
@@ -284,7 +289,8 @@
         "drive",
         "joints",
         "video",
-        "deadman_seconds"
+        "deadman_seconds",
+        "sensors"
       ],
       "title": "Inventory",
       "type": "object"
@@ -333,6 +339,31 @@
       ],
       "title": "LeaseHolder",
       "type": "string"
+    },
+    "LineReading": {
+      "additionalProperties": false,
+      "description": "True where that sensor is over a line.",
+      "properties": {
+        "left": {
+          "title": "Left",
+          "type": "boolean"
+        },
+        "middle": {
+          "title": "Middle",
+          "type": "boolean"
+        },
+        "right": {
+          "title": "Right",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "left",
+        "middle",
+        "right"
+      ],
+      "title": "LineReading",
+      "type": "object"
     },
     "Move": {
       "additionalProperties": false,
@@ -391,6 +422,14 @@
       ],
       "title": "MoveJoint",
       "type": "object"
+    },
+    "ObstacleReason": {
+      "enum": [
+        "near",
+        "no_reading"
+      ],
+      "title": "ObstacleReason",
+      "type": "string"
     },
     "Ping": {
       "additionalProperties": false,
@@ -465,6 +504,28 @@
       "title": "PowerStatus",
       "type": "object"
     },
+    "RangeReading": {
+      "additionalProperties": false,
+      "description": "Distance ahead (median of recent readings, for display); None when there's no reading.",
+      "properties": {
+        "distance_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Distance M"
+        }
+      },
+      "required": [
+        "distance_m"
+      ],
+      "title": "RangeReading",
+      "type": "object"
+    },
     "Release": {
       "additionalProperties": false,
       "description": "Give up the control lease; the robot stops.",
@@ -480,6 +541,31 @@
         "type"
       ],
       "title": "Release",
+      "type": "object"
+    },
+    "SensorsInventory": {
+      "additionalProperties": false,
+      "description": "Which sensors are fitted, and the obstacle stop distance (0 means off).",
+      "properties": {
+        "line": {
+          "title": "Line",
+          "type": "boolean"
+        },
+        "obstacle_stop_m": {
+          "title": "Obstacle Stop M",
+          "type": "number"
+        },
+        "range": {
+          "title": "Range",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "range",
+        "line",
+        "obstacle_stop_m"
+      ],
+      "title": "SensorsInventory",
       "type": "object"
     },
     "SessionSummary": {
@@ -550,6 +636,28 @@
         "lease": {
           "$ref": "#/$defs/LeaseHolder"
         },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LineReading"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "obstacle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObstacleReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "power": {
           "anyOf": [
             {
@@ -559,6 +667,17 @@
               "type": "null"
             }
           ]
+        },
+        "range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RangeReading"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "seq": {
           "title": "Seq",
@@ -591,7 +710,10 @@
         "joints",
         "cpu_temp_c",
         "power",
-        "video"
+        "video",
+        "range",
+        "line",
+        "obstacle"
       ],
       "title": "Telemetry",
       "type": "object"

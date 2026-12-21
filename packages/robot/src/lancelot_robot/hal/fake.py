@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from lancelot_protocol.config import JointName, RobotConfig
-from lancelot_protocol.messages import TrackSpeeds
+from lancelot_protocol.messages import LineReading, TrackSpeeds
 
 from lancelot_robot.hal.ports import Hardware
 
@@ -68,9 +68,45 @@ class FakeServos:
         self.closed = True
 
 
+@dataclass
+class FakeRange:
+    """Distance from a script of (from_seconds, metres or None); the last entry at or before now."""
+
+    clock: Clock
+    script: list[tuple[float, float | None]] = field(default_factory=lambda: [(0.0, 1.5)])
+
+    def read(self) -> float | None:
+        """The scripted distance now."""
+        now = self.clock()
+        current: float | None = None
+        for start, distance in self.script:
+            if start <= now:
+                current = distance
+        return current
+
+    def close(self) -> None:
+        """Nothing to release."""
+
+
+@dataclass
+class FakeLine:
+    reading: LineReading = field(
+        default_factory=lambda: LineReading(left=False, middle=False, right=False)
+    )
+
+    def read(self) -> LineReading:
+        """The set reading."""
+        return self.reading
+
+    def close(self) -> None:
+        """Nothing to release."""
+
+
 def build_fake_hardware(config: RobotConfig, clock: Clock) -> Hardware:
     """Build a fake for each part the config says is fitted."""
     return Hardware(
         drive=FakeDrive(clock) if config.drive else None,
         servos=FakeServos(clock) if config.servos else None,
+        range=FakeRange(clock) if config.range else None,
+        line=FakeLine() if config.line else None,
     )

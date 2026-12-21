@@ -15,7 +15,7 @@ from lancelot_protocol.messages import LeaseHolder, Telemetry
 Sample = dict[str, float | None]
 
 # Fields that aren't measurements: the message tag, its counter, and the per-viewer lease view.
-SKIPPED = frozenset({"type", "seq", "lease"})
+SKIPPED = frozenset({"type", "seq", "lease", "obstacle"})
 RENAMED_PREFIXES = {"joints": "joint"}
 # Latched statuses, on all day once set: they belong on the control screen, not on a timeline.
 NOT_CHANNELS = frozenset({"power.under_voltage_since_boot", "power.throttled_since_boot"})
@@ -36,6 +36,9 @@ KNOWN: dict[str, ChannelInfo] = {
     "lease.held": ChannelInfo("flag", "control"),
     "video.bitrate_kbps": ChannelInfo("kbit/s", "video"),
     "video.viewers": ChannelInfo("viewers", "video"),
+    "range.distance_m": ChannelInfo("m", "range"),
+    "line.": ChannelInfo("flag", "line"),
+    "obstacle": ChannelInfo("flag", "control"),
 }
 
 
@@ -50,6 +53,8 @@ def channel_info(name: str) -> ChannelInfo:
 def flatten(telemetry: Telemetry) -> Sample:
     """Turn one telemetry message into channel values (flags as 0/1, missing parts skipped)."""
     sample: Sample = {"lease.held": 0.0 if telemetry.lease is LeaseHolder.NONE else 1.0}
+    if telemetry.range is not None:  # a fitted sensor: the stop flag is meaningful, 0 or 1
+        sample["obstacle"] = 0.0 if telemetry.obstacle is None else 1.0
     _walk(telemetry.model_dump(mode="python"), "", sample)
     return {name: value for name, value in sample.items() if name not in NOT_CHANNELS}
 

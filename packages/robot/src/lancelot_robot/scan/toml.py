@@ -5,7 +5,9 @@ from __future__ import annotations
 from lancelot_protocol.config import (
     CameraConfig,
     DriveConfig,
+    LineConfig,
     MotorPins,
+    RangeConfig,
     RobotConfig,
     ServoBoardConfig,
     ServoJoint,
@@ -23,6 +25,10 @@ def robot_toml(config: RobotConfig) -> str:
         parts.append(_servos(config.servos))
     if config.camera:
         parts.append(_camera(config.camera))
+    if config.range:
+        parts.append(_range(config.range))
+    if config.line:
+        parts.append(_line(config.line))
     return "\n".join(parts)
 
 
@@ -64,3 +70,22 @@ def _joint(joint: ServoJoint) -> str:
 
 def _camera(camera: CameraConfig) -> str:
     return f'[camera]\ndevice = "{camera.device}"\npath = "{camera.path}"\n'
+
+
+def _range(range_config: RangeConfig) -> str:
+    return (
+        "[range]\n"
+        f"trigger = {range_config.trigger}\n"
+        f"echo = {range_config.echo}\n"
+        f"max_distance_m = {range_config.max_distance_m}\n"
+    )
+
+
+def _line(line: LineConfig) -> str:
+    return (
+        "[line]\n"
+        f"left = {line.left}\n"
+        f"middle = {line.middle}\n"
+        f"right = {line.right}\n"
+        f'line_level = "{line.line_level}"\n'
+    )

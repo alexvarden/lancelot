@@ -128,6 +128,25 @@ class VideoStats(_Message):
     viewers: int
 
 
+class RangeReading(_Message):
+    """Distance ahead (median of recent readings, for display); None when there's no reading."""
+
+    distance_m: float | None
+
+
+class LineReading(_Message):
+    """True where that sensor is over a line."""
+
+    left: bool
+    middle: bool
+    right: bool
+
+
+class ObstacleReason(StrEnum):
+    NEAR = "near"
+    NO_READING = "no_reading"
+
+
 class Telemetry(_Message):
     """Robot state, sent to every client at `telemetry_hz`."""
 
@@ -140,6 +159,9 @@ class Telemetry(_Message):
     cpu_temp_c: float | None
     power: PowerStatus | None
     video: VideoStats | None = None
+    range: RangeReading | None = None
+    line: LineReading | None = None
+    obstacle: ObstacleReason | None = None
 
 
 class EventCode(StrEnum):
@@ -155,6 +177,8 @@ class EventCode(StrEnum):
     UNKNOWN_JOINT = "unknown_joint"
     NOT_FITTED = "not_fitted"
     BAD_MESSAGE = "bad_message"
+    OBSTACLE_STOP = "obstacle_stop"
+    OBSTACLE_CLEAR = "obstacle_clear"
 
 
 class Event(_Message):

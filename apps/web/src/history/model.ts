@@ -19,17 +19,21 @@ export interface GroupStyle {
   /** Fixed y range where the meaning is fixed (speeds, flags); otherwise auto. */
   range?: [number, number];
   order: number;
+  /** Flags that mean something is wrong draw in the danger/warn colours; others in series colours. */
+  alarm?: boolean;
 }
 
 /** How known groups are drawn. Unknown groups get `OTHER`. */
 export const GROUPS: Record<string, GroupStyle> = {
   tracks: { title: "Track speeds (applied)", kind: "line", range: [-1, 1], order: 1 },
-  joints: { title: "Joints", kind: "line", order: 2 },
-  system: { title: "CPU temperature", kind: "line", order: 3 },
-  power: { title: "Power flags", kind: "flags", range: [0, 1], order: 4 },
-  control: { title: "Stop and control", kind: "flags", range: [0, 1], order: 5 },
-  link: { title: "Link round trip (this browser)", kind: "line", order: 6 },
-  video: { title: "Video", kind: "line", order: 7 },
+  range: { title: "Distance ahead (ultrasonic)", kind: "line", order: 2 },
+  line: { title: "Line sensors", kind: "flags", range: [0, 1], order: 3 },
+  joints: { title: "Joints", kind: "line", order: 4 },
+  control: { title: "Stop, control and obstacle", kind: "flags", range: [0, 1], order: 5, alarm: true },
+  system: { title: "CPU temperature", kind: "line", order: 6 },
+  power: { title: "Power flags", kind: "flags", range: [0, 1], order: 7, alarm: true },
+  link: { title: "Link round trip (this browser)", kind: "line", order: 8 },
+  video: { title: "Video", kind: "line", order: 9 },
 };
 
 export const OTHER: GroupStyle = { title: "Other", kind: "line", order: 99 };
@@ -56,6 +60,30 @@ export function appendHistory(into: History, more: History, keepSeconds: number)
     };
   }
   return lastSeconds({ t, channels, events: [...into.events, ...more.events] }, keepSeconds);
+}
+
+export interface LatestValue {
+  name: string;
+  group: string;
+  text: string;
+}
+
+/** The latest non-empty value of every channel, formatted with its unit, in chart order. */
+export function latestValues(sources: History[]): LatestValue[] {
+  const out: LatestValue[] = [];
+  for (const source of sources) {
+    for (const [name, channel] of Object.entries(source.channels)) {
+      const value = [...channel.values].reverse().find((v) => v != null);
+      if (value == null) continue;
+      const text =
+        channel.unit === "flag" ? (value ? "on" : "off")
+        : channel.unit === "m" ? `${Math.round(value * 100)} cm`
+        : channel.unit === "speed" ? value.toFixed(2)
+        : `${Math.round(value * 10) / 10} ${channel.unit}`;
+      out.push({ name, group: channel.group, text });
+    }
+  }
+  return out.sort((a, b) => groupStyle(a.group).order - groupStyle(b.group).order || a.name.localeCompare(b.name));
 }
 
 /** Channels grouped and ordered for drawing: [group, channel names][] */

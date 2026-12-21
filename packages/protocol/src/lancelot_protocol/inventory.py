@@ -37,6 +37,14 @@ class VideoInventory(_Model):
     rtsp_port: int
 
 
+class SensorsInventory(_Model):
+    """Which sensors are fitted, and the obstacle stop distance (0 means off)."""
+
+    range: bool
+    line: bool
+    obstacle_stop_m: float
+
+
 class Inventory(_Model):
     """Everything fitted to the robot, as `GET /api/inventory` returns it."""
 
@@ -45,6 +53,7 @@ class Inventory(_Model):
     joints: tuple[JointInventory, ...]
     video: VideoInventory | None
     deadman_seconds: float
+    sensors: SensorsInventory
 
 
 def inventory_from_config(config: RobotConfig) -> Inventory:
@@ -73,4 +82,9 @@ def inventory_from_config(config: RobotConfig) -> Inventory:
             else None
         ),
         deadman_seconds=config.safety.deadman_seconds,
+        sensors=SensorsInventory(
+            range=config.range is not None,
+            line=config.line is not None,
+            obstacle_stop_m=config.safety.obstacle_stop_m if config.range else 0.0,
+        ),
     )

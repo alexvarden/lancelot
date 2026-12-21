@@ -8,6 +8,7 @@ from lancelot_protocol.messages import Drive, TrackSpeeds
 from lancelot_robot.control import ControlLoop
 from lancelot_robot.hal.fake import FakeDrive, build_fake_hardware
 from lancelot_robot.safety import ClientId, SafetyGovernor
+from lancelot_robot.sensors import RangeFilter
 from lancelot_robot.settings import load_robot_config
 
 DEV_CONFIG = Path(__file__).parents[3] / "config" / "robot.dev.toml"
@@ -27,7 +28,9 @@ def test_hardware_stops_within_deadman_after_commands_cease() -> None:
     clock = SteppedClock()
     hardware = build_fake_hardware(config, clock)
     governor = SafetyGovernor(config, clock())
-    loop = ControlLoop(governor, hardware)
+    # The dev config has a range sensor; feed it as the server does, or the obstacle stop
+    # (rightly) blocks forward for lack of a reading.
+    loop = ControlLoop(governor, hardware, RangeFilter(0.5, 1.0))
     governor.acquire(ALICE)
     governor.drive(ALICE, Drive(left=1, right=1), now_seconds=0.0)
     last_command_at = 0.0

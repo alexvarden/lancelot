@@ -594,6 +594,26 @@ a {
   padding: 8px 8px 8px 0;
   border-top: 1px solid var(--border);
 }
+.latest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px var(--gutter);
+  margin: 0;
+}
+.latest-item {
+  min-width: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.latest-item dt {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.latest-item dd {
+  margin: 2px 0 0;
+  font-size: var(--text-md);
+}
 .history-events {
   columns: 2 280px;
 }

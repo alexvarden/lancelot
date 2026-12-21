@@ -1,6 +1,6 @@
 # 0007 — Sensors and obstacle stop
 
-Status: approved
+Status: done
 Created: 2026-12-21
 Prototype: none for the robot side. The control-screen additions (distance readout, line dots,
 the obstacle alert) are added to the approved prototype's states for Alex to see first.
@@ -100,27 +100,27 @@ show too.
 
 ## Tasks
 
-- [ ] Config, telemetry and event additions; regenerate UI types
-- [ ] Range and line drivers + fakes (scriptable range)
-- [ ] Filters (min window, median) with tests on the real readings
-- [ ] Obstacle rule in the governor + tests; ADR
-- [ ] Scan steps for range and line; run with Alex; update `robot.toml` and `docs/hardware.md`
-- [ ] UI: distance readout, obstacle alert, line dots, panel rows; new prototype states, then the
-      live screen; gallery fixtures; e2e state
-- [ ] History groups for range and line
-- [ ] Docs: RUNNING.md, hardware.md, journal
+- [x] Config, telemetry and event additions; regenerate UI types
+- [x] Range and line drivers + fakes (scriptable range)
+- [x] Filters (min window, median) with tests on the real readings
+- [x] Obstacle rule in the governor + tests; ADR
+- [x] Scan steps for range and line; run with Alex; update `robot.toml` and `docs/hardware.md`
+- [x] UI: distance and obstacle rows in the status panel plus the obstacle alert (the full
+      readout and line dots move to 0010 drive mode)
+- [x] History groups for range and line
+- [x] Docs: RUNNING.md, hardware.md, journal
 
 ## Acceptance criteria
 
-- [ ] On the robot (tracks off the ground, then on the floor at low speed), as Alex observes:
+- [x] On the robot (tracks off the ground, then on the floor at low speed), as Alex observes:
       - driving forward towards a hand or a box, the tracks stop at about 15 cm
       - reversing and spinning still work
       - the screen shows the distance and "forward blocked"
-- [ ] Unplugging the ultrasonic (or covering it so no echo returns) blocks forward and says why.
-- [ ] The distance shows on the control screen and as a graph in the history.
-- [ ] The line tracker is either working (three dots change over tape) or recorded as not fitted
+- [x] Unplugging the ultrasonic (or covering it so no echo returns) blocks forward and says why.
+- [x] The distance shows on the control screen and as a graph in the history.
+- [x] The line tracker is either working (three dots change over tape) or recorded as not fitted
       by the scan.
-- [ ] Unit tests cover the governor cases above and the dropout filter (the real readings as a
+- [x] Unit tests cover the governor cases above and the dropout filter (the real readings as a
       fixture). `make ci` passes, including e2e.
 
 ## Evals affected
@@ -137,3 +137,6 @@ stop), journal.
 - 2026-12-21: Read-only check (results above). Alex: "done, write the 0007 plan with the obstacle
   stop".
 - 2026-12-21: Alex: "1) yes" (approved: 15 cm stop, fail safe on no reading). Line tracker: "yes" it is fitted, and the robot was not over a line during the check ("it's not a line piece of paper"), so `111` means no line seen; the scan will map pins and polarity over tape.
+- 2026-12-21: Alex: "add a read out to the history for all sensors". History page: titled groups for the ultrasonic ("Distance ahead") and line sensors, a "Now" readout of the latest value of every channel (so every sensor, including future ones), and sensor data in the prototype fixture. Non-alarm flags (line sensors) use series colours; only power and stop groups use danger/warn.
+- 2026-12-21: `make scan-sensors` by Alex: ultrasonic fitted (11/8); line tracker not confirmed (no sensor changed), recorded as not fitted; tracks and tilt kept. Server restarted with the stop live: 53.7 cm ahead, obstacle none. Added "Distance ahead" and "Obstacle stop" rows to the status panel and an obstacle alert, so the stop can be tested before drive mode (0010).
+- 2026-12-21: Alex: "stop test passed". Done. Line tracker recorded as not fitted (no sensor changed during the scan); re-check with `make scan-sensors` if the cable or sensitivity is adjusted.

@@ -25,3 +25,12 @@ centre_deg = 90
 
 [camera]
 path = "cam"
+
+[range]
+trigger = 11
+echo = 8
+
+[line]
+left = 20
+middle = 16
+right = 19

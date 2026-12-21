@@ -37,11 +37,24 @@ export function leaseStatus(telemetry: Telemetry | null): Status {
   return { text: "Nobody driving", tone: "muted" };
 }
 
-/** The one thing that needs attention now, if anything: link lost beats power low. */
-export function alertFor(link: LinkState, power: PowerStatus | null | undefined): string | null {
+/** The one thing that needs attention now, if anything: link lost, then obstacle, then power. */
+export function alertFor(link: LinkState, power: PowerStatus | null | undefined, telemetry?: Telemetry | null): string | null {
   if (link === "closed") return "Link lost. The robot has stopped itself; reconnecting…";
+  if (telemetry?.obstacle === "near") return `Obstacle ${distanceText(telemetry)} ahead: forward blocked. Reverse or turn away.`;
+  if (telemetry?.obstacle === "no_reading") return "No reading from the distance sensor: forward blocked.";
   if (power?.under_voltage_now) return "Power low now: batteries flat or sagging. Stop and charge.";
   return null;
+}
+
+export function distanceText(telemetry: Telemetry | null | undefined): string {
+  const metres = telemetry?.range?.distance_m;
+  return metres == null ? "–" : `${Math.round(metres * 100)} cm`;
+}
+
+export function obstacleStatus(telemetry: Telemetry | null): Status {
+  if (telemetry?.obstacle === "near") return { text: "Blocking forward", tone: "danger" };
+  if (telemetry?.obstacle === "no_reading") return { text: "Blocking: no reading", tone: "danger" };
+  return { text: "Clear", tone: "ok" };
 }
 
 export function temperature(telemetry: Telemetry | null): string {

@@ -70,6 +70,32 @@ class RobotScanHardware:
         """Sleep."""
         time.sleep(seconds)
 
+    def range_reading(self, trigger: int, echo: int) -> float | None:
+        """Median of five pings from the ultrasonic on these pins."""
+        from lancelot_protocol.config import RangeConfig  # noqa: PLC0415 - keep imports local
+
+        from lancelot_robot.hal.real.range import build_hcsr04  # noqa: PLC0415 - starts a thread
+
+        sensor = build_hcsr04(RangeConfig(trigger=trigger, echo=echo))
+        readings = []
+        for _ in range(5):
+            time.sleep(0.08)
+            readings.append(sensor.read())
+        sensor.close()
+        valid = sorted(r for r in readings if r is not None)
+        return valid[len(valid) // 2] if valid else None
+
+    def input_levels(self, pins: tuple[int, ...]) -> tuple[int, ...]:
+        """Read each pin once as a floating input."""
+        from lancelot_robot.hal.real import gpiozero_input  # noqa: PLC0415 - Pi only
+
+        make = gpiozero_input()
+        devices = [make(pin) for pin in pins]
+        levels = tuple(int(d.value) for d in devices)
+        for device in devices:
+            device.close()
+        return levels
+
     def close(self) -> None:
         """Relax every servo and release the bus."""
         if self._board:
