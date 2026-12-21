@@ -2,7 +2,7 @@
 
 | # | Plan | Status | Prototype |
 |---|---|---|---|
-| 0001 | [Foundations](0001-foundations.md) | in-progress | none |
+| 0001 | [Foundations](0001-foundations.md) | done (PR #1) | none |
 | 0002 | [Backup and new OS](0002-backup-and-new-os.md) | done | none |
 
 ## Upcoming

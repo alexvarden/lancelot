@@ -1,6 +1,6 @@
 # 0001 — Foundations
 
-Status: in-progress
+Status: done
 Created: 2026-12-21
 Prototype: none (the skeleton page is a dev harness, not the UI; the UI prototype is in 0005)
 Branch: plan/0001-foundations
@@ -100,7 +100,7 @@ a fake hardware layer, plus mediamtx serving a test pattern over WebRTC, viewed 
       without the lease (test).
 - [x] A `robot.toml` with no servos gives an inventory with no servos, and the server starts
       (test).
-- [ ] `make ci` passes locally and on GitHub Actions. Results are reported with test counts and
+- [x] `make ci` passes locally and on GitHub Actions. Results are reported with test counts and
       timings.
 
 ## Evals affected
@@ -119,3 +119,4 @@ ADRs 0001–0005, `docs/journal/2026-12.md`.
 - 2026-12-21: Alex: "0001 and 0002 approved."
 - 2026-12-21: Python 3.13 and mypy strict (not pyright) per `dev-code-standards`; 3.13 is the Pi's system Python on trixie. TypeScript pinned to 6 (typescript-eslint doesn't support 7).
 - 2026-12-21: Built and verified locally. `make ci` passes from a clean copy of the working tree: 31 tests, 89.25% branch coverage, CRAP 57 functions with 0 over fail and 1 over warn (`_telemetry_loop`, covered once 0004 tests the live loops), 3 import contracts kept, docstrings 100%. In Chrome: WebRTC test pattern at 640x480, telemetry 9-10 Hz, deadman stop seen between 264 and 365 ms. **Not yet done:** GitHub Actions has never run (no commit or remote yet), and `check-gen` only catches stale types once `apps/web/src/gen` is committed.
+- 2026-12-21: Published (Alex: "1) yes"): public repo https://github.com/alexvarden/lancelot, PR #1. `main` holds one empty root commit as the PR base. The first Actions run failed at setup (pnpm/action-setup needs `package_json_file: apps/web/package.json`); fixed, and the second run passed: 31 tests, 89.25% coverage, CRAP 0 over fail. Awaiting Alex's merge.
