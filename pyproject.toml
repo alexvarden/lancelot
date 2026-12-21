@@ -109,3 +109,8 @@ forbidden_modules = ["lancelot_robot.hal", "lancelot_robot.server", "fastapi"]
 # radon ships no type information; only scripts/crap.py uses it.
 module = ["radon.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Pi-only apt packages, imported on demand inside hal/real; not installed on the Mac.
+module = ["gpiozero", "gpiozero.*", "smbus2"]
+ignore_missing_imports = true

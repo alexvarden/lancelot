@@ -4,7 +4,7 @@
  */
 import { render } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Event, Inventory, Telemetry } from "./gen/protocol";
+import type { Event, Inventory, JointInventory, Telemetry } from "./gen/protocol";
 import { RobotLink } from "./link";
 import { playWhep } from "./whep";
 
@@ -65,8 +65,37 @@ function App() {
         <button onClick={() => link.current?.send({ type: "clear_estop" })}>Clear</button>
       </p>
       <p>Hold W/A/S/D to drive. Last event: {lastEvent ? lastEvent.code : "none"}</p>
+      {inventory?.joints.map((joint) => (
+        <JointSlider key={joint.name} joint={joint} link={link} />
+      ))}
       <pre data-testid="telemetry">{JSON.stringify(telemetry, null, 2)}</pre>
     </main>
+  );
+}
+
+/**
+ * One slider per joint. For an inverted joint the slider is flipped, so moving right is always
+ * the joint's natural positive direction (for a tilt: up).
+ */
+function JointSlider({ joint, link }: { joint: JointInventory; link: { current: RobotLink | null } }) {
+  const toServo = (value: number) => (joint.inverted ? joint.min_deg + joint.max_deg - value : value);
+  const [value, setValue] = useState(toServo(joint.centre_deg));
+  return (
+    <label style={{ display: "block", margin: "8px 0" }}>
+      {joint.name} ({joint.inverted ? "inverted" : "normal"}): {toServo(value)}°
+      <input
+        type="range"
+        min={joint.min_deg}
+        max={joint.max_deg}
+        value={value}
+        style={{ width: "100%" }}
+        onInput={(e) => {
+          const next = Number((e.target as HTMLInputElement).value);
+          setValue(next);
+          link.current?.send({ type: "joint", name: joint.name, deg: toServo(next) });
+        }}
+      />
+    </label>
   );
 }
 

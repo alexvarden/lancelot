@@ -7,3 +7,4 @@
 | 0003 | [uv workspace, Vite + Preact](0003-uv-workspace-and-preact.md) | accepted |
 | 0004 | [Video over WebRTC through mediamtx](0004-video-through-mediamtx.md) | proposed |
 | 0005 | [robot.toml is the source of truth for fitted parts](0005-robot-toml-source-of-truth.md) | accepted |
+| 0006 | [Robot venv uses system site-packages for GPIO and I2C](0006-robot-venv-system-site-packages.md) | accepted |

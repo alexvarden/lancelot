@@ -48,6 +48,13 @@ class ServoJoint(_Strict):
     min_pulse_us: int = Field(default=500, ge=300, le=1500)
     max_pulse_us: int = Field(default=2500, ge=1500, le=2700)
     max_deg_per_second: float = Field(default=90, gt=0, le=720)
+    inverted: bool = Field(
+        default=False,
+        description=(
+            "Servo degrees run against the joint's natural direction: higher degrees move towards "
+            "the end marked `min` in the scan (for a tilt, down). Limits stay in servo degrees."
+        ),
+    )
 
     @model_validator(mode="after")
     def _limits_are_ordered(self) -> Self:
@@ -79,6 +86,7 @@ class ServoBoardConfig(_Strict):
 class CameraConfig(_Strict):
     """Video is served by mediamtx, not the robot app; this says where to find it."""
 
+    device: str = "/dev/video0"
     path: str = "cam"
     whep_port: int = 8889
     rtsp_port: int = 8554
