@@ -14,6 +14,7 @@ export type Type5 = "clear_estop";
 export type DeadmanSeconds = number;
 export type MaxSpeed = number;
 export type CentreDeg = number;
+export type Inverted = boolean;
 export type MaxDeg = number;
 export type MinDeg = number;
 export type Name1 = string;
@@ -123,6 +124,7 @@ export interface DriveInventory {
  */
 export interface JointInventory {
   centre_deg: CentreDeg;
+  inverted: Inverted;
   max_deg: MaxDeg;
   min_deg: MinDeg;
   name: Name1;

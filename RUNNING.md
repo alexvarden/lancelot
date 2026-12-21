@@ -1,6 +1,6 @@
 # Running Lancelot
 
-Last verified: 2026-12-21 at (no commit yet, clean copy of the working tree) on macOS (Apple M5)
+Last verified: 2026-12-21 on macOS (Apple M5) and the robot (Pi 4, trixie)
 Type: Service / API + Web app (with hardware) · Stage: Prototype
 
 How to get this running from a clean checkout, what you should see, and how to jump straight to
@@ -58,6 +58,7 @@ robot app. They stop once Uvicorn is up.
 | `make ci` | The full gate: lint, import contracts, mypy, tsc, tests + coverage + CRAP, docs, generated types, web build | nothing |
 | `make test` | Python tests only (fake hardware) | nothing |
 | `make gen` | Regenerate `apps/web/src/gen/` from `packages/protocol` | nothing |
+| `make provision` / `sync` / `scan` / `smoke` | Robot setup, code sync, guided hardware scan, on-robot checks (see "On the robot") | the robot on the network |
 | `make help` | List every target | nothing |
 
 Ports: 5173 (UI, dev), 8000 (robot app), 8554 (RTSP), 8889 (WebRTC/WHEP).
@@ -73,6 +74,36 @@ $ curl -s http://127.0.0.1:5173/api/inventory
 
 Run the robot app alone against another config: `LANCELOT_CONFIG_PATH=<file> uv run lancelot-robot`.
 `LANCELOT_HARDWARE=real` is refused until plan 0003 adds the drivers.
+
+## On the robot
+
+From a freshly flashed card (Raspberry Pi OS Lite 64-bit, hostname `lancelot`, user `lancelot`,
+your SSH key, Wi-Fi):
+
+```console
+$ make provision          # once; asks for the Pi password the first time only, then reboot
+== reboot needed: yes
+$ make sync               # code + built UI to ~/lancelot, robot venv
+$ make scan               # in your own terminal: batteries in, HAT on, tracks off the ground
+$ make smoke
+ok    I2C bus present (/dev/i2c-1)
+ok    servo board answers at 0x40 (needs batteries + HAT switch)
+ok    webcam present
+ok    robot.toml present (run make scan)
+ok    server starts with real hardware
+ok    inventory matches robot.toml
+smoke passed
+```
+
+Drive it (until plan 0006 adds the service): start the server on the robot, then open
+http://lancelot.local:8000.
+
+```console
+$ ssh lancelot@lancelot.local 'cd ~/lancelot && LANCELOT_HARDWARE=real LANCELOT_CONFIG_PATH=robot.toml LANCELOT_HOST=0.0.0.0 LANCELOT_WEB_DIR=apps/web/dist .venv/bin/lancelot-robot'
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+```
+
+Tracks off the ground the first time after any change. Video from the robot arrives in plan 0004.
 
 ## Seed data
 
@@ -111,5 +142,7 @@ ci passed
   don't use. `moq: no` in `deploy/mediamtx.dev.yml` turns it off; the files are git-ignored.
 - **`typescript-eslint does not support TS 7.0`**: TypeScript is pinned to 6 in `apps/web` until
   typescript-eslint supports 7. Don't upgrade it.
+- **`i2cdetect: command not found`** as `lancelot`: it lives in `/usr/sbin`. Use the full path.
+- **Scan refuses `min` above `max`**: the servo runs backwards. Fixed: it now saves `inverted = true`.
 - **Robot SSH times out on `192.168.2.2`**: that was the old Ethernet setup. The robot is now on
   Wi-Fi as `lancelot.local`.

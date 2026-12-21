@@ -1,4 +1,8 @@
 .DEFAULT_GOAL := help
+ROBOT ?= lancelot@lancelot.local
+ROBOT_DIR := ~/lancelot
+# The robot venv sees apt's python3-lgpio, smbus2 and gpiozero (C extensions) via system site-packages.
+ROBOT_UV := ~/.local/bin/uv
 WEB := pnpm --dir apps/web
 SCHEMA := apps/web/src/gen/protocol.schema.json
 
@@ -50,7 +54,21 @@ docs-check: ## Package READMEs, plan/ADR indexes, RUNNING.md, docstring coverage
 build: ## Build the web UI into apps/web/dist
 	$(WEB) -s build
 
+provision: ## One-off robot setup (asks for the Pi password the first time only)
+	rsync -a deploy/provision.sh $(ROBOT):$(ROBOT_DIR)/deploy/
+	ssh -t $(ROBOT) 'sudo bash $(ROBOT_DIR)/deploy/provision.sh'
+
+sync: build ## Copy the code and built UI to the robot and install its venv
+	rsync -a --delete --exclude-from=deploy/rsync-exclude.txt ./ $(ROBOT):$(ROBOT_DIR)/
+	ssh $(ROBOT) 'cd $(ROBOT_DIR) && ([ -d .venv ] || $(ROBOT_UV) venv -q --system-site-packages --python /usr/bin/python3) && $(ROBOT_UV) sync -q --frozen --no-dev --package lancelot-robot'
+
+scan: ## Guided hardware scan on the robot; writes ~/lancelot/robot.toml (run in your own terminal)
+	ssh -t $(ROBOT) 'cd $(ROBOT_DIR) && .venv/bin/lancelot-scan'
+
+smoke: ## On-robot checks: I2C, webcam, server starts on real hardware, inventory matches robot.toml
+	ssh $(ROBOT) 'bash $(ROBOT_DIR)/deploy/smoke.sh'
+
 ci: lint types crap docs-check check-gen build ## Everything the pre-push hook and GitHub Actions run
 	@echo "ci passed"
 
-.PHONY: help install dev gen check-gen lint types test test-fast cov crap docs-check build ci
+.PHONY: provision sync scan smoke help install dev gen check-gen lint types test test-fast cov crap docs-check build ci

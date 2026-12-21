@@ -26,6 +26,7 @@ class JointInventory(_Model):
     min_deg: float
     max_deg: float
     centre_deg: float
+    inverted: bool
 
 
 class VideoInventory(_Model):
@@ -54,7 +55,11 @@ def inventory_from_config(config: RobotConfig) -> Inventory:
         drive=DriveInventory(max_speed=config.drive.max_speed) if config.drive else None,
         joints=tuple(
             JointInventory(
-                name=j.name, min_deg=j.min_deg, max_deg=j.max_deg, centre_deg=j.centre_deg
+                name=j.name,
+                min_deg=j.min_deg,
+                max_deg=j.max_deg,
+                centre_deg=j.centre_deg,
+                inverted=j.inverted,
             )
             for j in joints
         ),

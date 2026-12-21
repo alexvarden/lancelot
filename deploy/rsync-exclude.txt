@@ -1,0 +1,14 @@
+.git/
+.venv/
+node_modules/
+reference/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+coverage.json
+.coverage
+robot.toml
+auto.crt
+auto.key
+.DS_Store

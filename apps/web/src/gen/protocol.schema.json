@@ -199,6 +199,10 @@
           "title": "Centre Deg",
           "type": "number"
         },
+        "inverted": {
+          "title": "Inverted",
+          "type": "boolean"
+        },
         "max_deg": {
           "title": "Max Deg",
           "type": "number"
@@ -216,7 +220,8 @@
         "name",
         "min_deg",
         "max_deg",
-        "centre_deg"
+        "centre_deg",
+        "inverted"
       ],
       "title": "JointInventory",
       "type": "object"
