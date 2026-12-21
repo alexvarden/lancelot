@@ -26,3 +26,7 @@ auto.crt
 auto.key
 
 .DS_Store
+
+# Playwright
+apps/web/test-results/
+apps/web/playwright-report/

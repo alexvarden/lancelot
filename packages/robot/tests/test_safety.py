@@ -9,7 +9,14 @@ from lancelot_protocol.config import (
     ServoBoardConfig,
     ServoJoint,
 )
-from lancelot_protocol.messages import Drive, EventCode, LeaseHolder, MoveJoint, TrackSpeeds
+from lancelot_protocol.messages import (
+    Drive,
+    EventCode,
+    LeaseHolder,
+    Move,
+    MoveJoint,
+    TrackSpeeds,
+)
 from lancelot_robot.safety import ClientId, SafetyGovernor
 
 ALICE = ClientId("alice")
@@ -47,8 +54,47 @@ def _leased(config: RobotConfig | None = None) -> SafetyGovernor:
 
 def test_drive_is_capped_by_max_speed() -> None:
     governor = _leased(_config(max_speed=0.5))
-    governor.drive(ALICE, Drive(left=1, right=-0.5), now_seconds=0.0)
-    assert governor.tick(0.01).drive == TrackSpeeds(left=0.5, right=-0.25)
+    governor.drive(ALICE, Drive(left=1, right=0.5), now_seconds=0.0)
+    assert governor.tick(0.01).drive == TrackSpeeds(left=0.5, right=0.25)
+
+
+def test_spin_turn_uses_its_own_cap() -> None:
+    # Straight is capped at max_speed (0.5 here); opposite-direction tracks get max_turn_speed.
+    governor = _leased(_config(max_speed=0.5))
+    governor.drive(ALICE, Drive(left=-1, right=1), now_seconds=0.0)
+    assert governor.tick(0.01).drive == TrackSpeeds(left=-1, right=1)
+    governor.drive(ALICE, Drive(left=1, right=0.5), now_seconds=0.02)
+    assert governor.tick(0.03).drive == TrackSpeeds(left=0.5, right=0.25)
+
+
+def test_move_straight_uses_max_speed() -> None:
+    governor = _leased(_config(max_speed=0.5))
+    governor.move(ALICE, Move(forward=1, turn=0), now_seconds=0.0)
+    assert governor.tick(0.01).drive == TrackSpeeds(left=0.5, right=0.5)
+
+
+def test_move_turn_on_the_spot_uses_turn_cap() -> None:
+    # Turn right: left track forward, right track back, at max_turn_speed (default 1.0).
+    governor = _leased(_config(max_speed=0.5))
+    governor.move(ALICE, Move(forward=0, turn=1), now_seconds=0.0)
+    assert governor.tick(0.01).drive == TrackSpeeds(left=1, right=-1)
+
+
+def test_move_diagonal_blends_caps_and_stays_in_range() -> None:
+    # forward 1 + turn 1: mix (2, 0) -> scaled (1, 0); half the effort is turn, so cap is
+    # 0.5 + (1.0 - 0.5) * 0.5 = 0.75. Worked by hand.
+    governor = _leased(_config(max_speed=0.5))
+    governor.move(ALICE, Move(forward=1, turn=1), now_seconds=0.0)
+    assert governor.tick(0.01).drive == TrackSpeeds(left=0.75, right=0)
+
+
+def test_move_obeys_lease_estop_and_deadman() -> None:
+    governor = _leased()
+    assert governor.move(BOB, Move(forward=1, turn=0), 0.0).code is EventCode.NOT_LEASE_HOLDER
+    governor.move(ALICE, Move(forward=1, turn=0), now_seconds=1.0)
+    assert governor.tick(1.31).drive == TrackSpeeds(left=0, right=0)
+    governor.estop()
+    assert governor.move(ALICE, Move(forward=1, turn=0), 1.4).code is EventCode.ESTOP_ACTIVE
 
 
 def test_drive_stops_once_deadman_expires() -> None:

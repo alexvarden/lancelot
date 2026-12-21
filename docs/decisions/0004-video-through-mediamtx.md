@@ -1,6 +1,6 @@
 # 0004 — Video over WebRTC through mediamtx
 
-Status: proposed
+Status: accepted
 Date: 2026-12-21
 Plan: docs/plans/0001-foundations.md (dev side); confirmed on the robot in plan 0004
 
@@ -28,3 +28,9 @@ WebRTC.
 
 Python reads frames over RTSP, not directly. Two services to deploy. Stays `proposed` until plan
 0004 shows real-camera video with measured latency.
+
+## Outcome (2026-12-21)
+
+Accepted after plan 0004: the hardware encoder works on trixie. 1280×720 at about 30 fps, 298 ms
+glass-to-glass after tuning, ffmpeg 56% of one core (spent on MJPEG decoding). The libx264 fallback
+was not needed.

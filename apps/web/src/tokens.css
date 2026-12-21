@@ -1,0 +1,88 @@
+/*
+ * Design tokens: the only place colours, sizes and fonts are defined (DESIGN.md).
+ * Themes apply to the page (`data-theme` on <html>, or the system setting) or to any container
+ * with `.theme-dark` / `.theme-light`, which the gallery uses to show both side by side.
+ */
+:root {
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --text-sm: 13px;
+  --text-md: 16px;
+  --text-lg: 20px;
+
+  --gutter: 16px;
+  --gap: 12px;
+  --radius: 10px;
+  --radius-round: 999px;
+  --hit: 48px;
+  --pad-size: 168px;
+  --knob-size: 64px;
+  --fade: 120ms;
+
+  /* Video and its placeholder are never themed: a camera picture is the same in light and dark. */
+  --video-bg: #000000;
+  --video-mock-fill: #12171c;
+  --video-mock-grid: #1f2830;
+  --on-danger: #ffffff;
+}
+
+:root,
+.theme-dark {
+  color-scheme: dark;
+  --bg: #0b0e11;
+  --surface: #12171c;
+  --surface-raised: #1a2128;
+  --border: #26303a;
+  --text: #e6edf3;
+  --text-muted: #8b98a5;
+  --signal: #2dd4bf;
+  --signal-soft: rgb(45 212 191 / 18%);
+  --warn: #f5b84b;
+  --warn-soft: rgb(245 184 75 / 16%);
+  --danger: #f0524f;
+  --danger-soft: rgb(240 82 79 / 18%);
+  --focus: #7cc4ff;
+}
+
+:root[data-theme="light"],
+.theme-light {
+  color-scheme: light;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-raised: #eef1f4;
+  --border: #d5dbe1;
+  --text: #11181f;
+  --text-muted: #56636f;
+  --signal: #0f8f80;
+  --signal-soft: rgb(15 143 128 / 14%);
+  --warn: #a8660b;
+  --warn-soft: rgb(168 102 11 / 14%);
+  --danger: #c9302c;
+  --danger-soft: rgb(201 48 44 / 12%);
+  --focus: #1f6fd1;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-raised: #eef1f4;
+    --border: #d5dbe1;
+    --text: #11181f;
+    --text-muted: #56636f;
+    --signal: #0f8f80;
+    --signal-soft: rgb(15 143 128 / 14%);
+    --warn: #a8660b;
+    --warn-soft: rgb(168 102 11 / 14%);
+    --danger: #c9302c;
+    --danger-soft: rgb(201 48 44 / 12%);
+    --focus: #1f6fd1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade: 0ms;
+  }
+}

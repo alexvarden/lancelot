@@ -67,11 +67,11 @@ guarantees hold for the server as it really runs, not only for the governor.
 
 ## Tasks
 
-- [ ] Provision: ffmpeg (apt) and mediamtx (pinned, checksum checked)
-- [ ] Render script + `deploy/mediamtx.robot.yml`; `make video-start` / `video-stop`
-- [ ] Hardware-encoder run; measure fps, bitrate, CPU, temperature, latency
-- [ ] Fallback run only if needed; update ADR 0004
-- [ ] Live-path server tests (telemetry fan-out, dead socket, disconnect mid-drive)
+- [x] Provision: ffmpeg (apt) and mediamtx (pinned, checksum checked)
+- [x] Render script + `deploy/mediamtx.robot.yml`; `make video-start` / `video-stop`
+- [x] Hardware-encoder run; measure fps, bitrate, CPU, temperature, latency
+- [x] Fallback run only if needed (not needed); update ADR 0004
+- [x] Live-path server tests (telemetry fan-out, dead socket, disconnect mid-drive)
 - [ ] Docs: hardware.md video section, RUNNING.md, journal
 
 ## Acceptance criteria
@@ -95,3 +95,7 @@ None.
 
 - 2026-12-21: Drafted after 0003. Alex: "image not comming through, but controll works well".
 - 2026-12-21: Alex: "ok commit this lets move onto video" (taken as approval).
+- 2026-12-21: Scope addition from testing. Alex: "it goes fast straight but painfully slow when turning". Spin turns skid the tracks sideways and stall at the 60% cap (about 3 V at the motors). Added `max_turn_speed` (default 1.0) applied when the tracks turn opposite ways; straight stays at `max_speed`. Also from the Sonnet track check: a held key can stick if the window loses focus; release all keys on blur.
+- 2026-12-21: Alex: "turning is sorted" with `max_turn_speed` 1.0.
+- 2026-12-21: Measured (see `docs/hardware.md`): 28.5-30 fps, 4% dropped in Chrome, ffmpeg 56% of one core, 57.4 °C, latency 398 ms → 298 ms median after setting `jitterBufferTarget = 0` and ffmpeg `-fflags nobuffer -flags low_delay`. ADR 0004 accepted. `throttled=0x50000` (past under-voltage) flagged to Alex.
+- 2026-12-21: Scope addition. Alex asked for a battery readout; the green HAT has no ADC (schematic: PCA9685, L298, LM324, GS2678 buck feeding the Pi from the batteries). Alex chose "free readout": the Pi's live under-voltage and throttling flags in telemetry and the page. INA219 for real voltage/charge stays an option for 0007.

@@ -14,8 +14,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import NewType
 
-from lancelot_protocol.config import JointName, RobotConfig, ServoJoint
-from lancelot_protocol.messages import Drive, EventCode, LeaseHolder, MoveJoint, TrackSpeeds
+from lancelot_protocol.config import DriveConfig, JointName, RobotConfig, ServoJoint
+from lancelot_protocol.messages import (
+    Drive,
+    EventCode,
+    LeaseHolder,
+    Move,
+    MoveJoint,
+    TrackSpeeds,
+)
 
 ClientId = NewType("ClientId", str)
 
@@ -96,8 +103,21 @@ class SafetyGovernor:
         refusal = self._motion_refusal(client)
         if refusal:
             return refusal
-        cap = self._config.drive.max_speed
+        drive = self._config.drive
+        spinning = command.left * command.right < 0
+        cap = drive.max_turn_speed if spinning else drive.max_speed
         self._drive_target = TrackSpeeds(left=command.left * cap, right=command.right * cap)
+        self._drive_updated_at = now_seconds
+        return ACCEPTED
+
+    def move(self, client: ClientId, command: Move, now_seconds: float) -> Decision:
+        """Mix forward and turn into track speeds, then treat it like `drive`."""
+        if self._config.drive is None:
+            return Decision(False, EventCode.NOT_FITTED, "no drive fitted")
+        refusal = self._motion_refusal(client)
+        if refusal:
+            return refusal
+        self._drive_target = mix_move(command, self._config.drive)
         self._drive_updated_at = now_seconds
         return ACCEPTED
 
@@ -152,6 +172,21 @@ class SafetyGovernor:
         if self._holder != client:
             return Decision(False, EventCode.NOT_LEASE_HOLDER)
         return None
+
+
+def mix_move(command: Move, drive: DriveConfig) -> TrackSpeeds:
+    """Arcade mix: left = forward + turn, right = forward - turn, scaled back into -1..1.
+
+    The cap blends from `max_speed` (straight) to `max_turn_speed` (turning on the spot) by how
+    much of the command is turn, because skid-steer turns need more power than rolling.
+    """
+    left = command.forward + command.turn
+    right = command.forward - command.turn
+    largest = max(abs(left), abs(right), 1.0)
+    effort = abs(command.forward) + abs(command.turn)
+    turn_share = abs(command.turn) / effort if effort else 0.0
+    cap = drive.max_speed + (drive.max_turn_speed - drive.max_speed) * turn_share
+    return TrackSpeeds(left=left / largest * cap, right=right / largest * cap)
 
 
 def _step_towards(position: float, target: float, max_step: float) -> float:
