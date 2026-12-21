@@ -1,0 +1,18 @@
+[project]
+name = "lancelot-robot"
+version = "0.1.0"
+description = "Runs on the robot: hardware layer, safety and the control server"
+requires-python = ">=3.13"
+dependencies = [
+    "lancelot-protocol",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic-settings>=2.6",
+]
+
+[project.scripts]
+lancelot-robot = "lancelot_robot.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

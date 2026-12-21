@@ -1,0 +1,455 @@
+{
+  "$defs": {
+    "Acquire": {
+      "additionalProperties": false,
+      "description": "Ask for the control lease. Only the lease holder may move the robot.",
+      "properties": {
+        "type": {
+          "const": "acquire",
+          "default": "acquire",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Acquire",
+      "type": "object"
+    },
+    "ClearEStop": {
+      "additionalProperties": false,
+      "description": "Clear a latched e-stop. Only the lease holder, or anyone when no one holds it.",
+      "properties": {
+        "type": {
+          "const": "clear_estop",
+          "default": "clear_estop",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ClearEStop",
+      "type": "object"
+    },
+    "Drive": {
+      "additionalProperties": false,
+      "description": "Track speeds, -1..1. Expires after the deadman time unless repeated.",
+      "properties": {
+        "left": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Left",
+          "type": "number"
+        },
+        "right": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Right",
+          "type": "number"
+        },
+        "type": {
+          "const": "drive",
+          "default": "drive",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "left",
+        "right"
+      ],
+      "title": "Drive",
+      "type": "object"
+    },
+    "DriveInventory": {
+      "additionalProperties": false,
+      "description": "The drive is fitted; speeds sent are scaled by `max_speed`.",
+      "properties": {
+        "max_speed": {
+          "title": "Max Speed",
+          "type": "number"
+        }
+      },
+      "required": [
+        "max_speed"
+      ],
+      "title": "DriveInventory",
+      "type": "object"
+    },
+    "EStop": {
+      "additionalProperties": false,
+      "description": "Stop everything and latch. Any client may send it, lease or not.",
+      "properties": {
+        "type": {
+          "const": "estop",
+          "default": "estop",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "EStop",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "description": "A reply to one command, or a state change worth showing.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/EventCode"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "type": {
+          "const": "event",
+          "default": "event",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "code",
+        "detail"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "EventCode": {
+      "description": "Why a command was accepted or refused, or what changed.",
+      "enum": [
+        "lease_granted",
+        "lease_refused",
+        "lease_released",
+        "not_lease_holder",
+        "estop_active",
+        "estop_set",
+        "estop_cleared",
+        "unknown_joint",
+        "not_fitted",
+        "bad_message"
+      ],
+      "title": "EventCode",
+      "type": "string"
+    },
+    "Inventory": {
+      "additionalProperties": false,
+      "description": "Everything fitted to the robot, as `GET /api/inventory` returns it.",
+      "properties": {
+        "deadman_seconds": {
+          "title": "Deadman Seconds",
+          "type": "number"
+        },
+        "drive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DriveInventory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "joints": {
+          "items": {
+            "$ref": "#/$defs/JointInventory"
+          },
+          "title": "Joints",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "video": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VideoInventory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "drive",
+        "joints",
+        "video",
+        "deadman_seconds"
+      ],
+      "title": "Inventory",
+      "type": "object"
+    },
+    "JointInventory": {
+      "additionalProperties": false,
+      "description": "A fitted joint and the range a client may ask for.",
+      "properties": {
+        "centre_deg": {
+          "title": "Centre Deg",
+          "type": "number"
+        },
+        "max_deg": {
+          "title": "Max Deg",
+          "type": "number"
+        },
+        "min_deg": {
+          "title": "Min Deg",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "min_deg",
+        "max_deg",
+        "centre_deg"
+      ],
+      "title": "JointInventory",
+      "type": "object"
+    },
+    "LeaseHolder": {
+      "description": "Who holds the control lease, from the receiving client's point of view.",
+      "enum": [
+        "none",
+        "you",
+        "other"
+      ],
+      "title": "LeaseHolder",
+      "type": "string"
+    },
+    "MoveJoint": {
+      "additionalProperties": false,
+      "description": "Set a joint's target angle. The robot clamps it and slews towards it.",
+      "properties": {
+        "deg": {
+          "title": "Deg",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "joint",
+          "default": "joint",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "deg"
+      ],
+      "title": "MoveJoint",
+      "type": "object"
+    },
+    "Release": {
+      "additionalProperties": false,
+      "description": "Give up the control lease; the robot stops.",
+      "properties": {
+        "type": {
+          "const": "release",
+          "default": "release",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Release",
+      "type": "object"
+    },
+    "Telemetry": {
+      "additionalProperties": false,
+      "description": "Robot state, sent to every client at `telemetry_hz`.",
+      "properties": {
+        "cpu_temp_c": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cpu Temp C"
+        },
+        "drive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrackSpeeds"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estop": {
+          "title": "Estop",
+          "type": "boolean"
+        },
+        "joints": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Joints",
+          "type": "object"
+        },
+        "lease": {
+          "$ref": "#/$defs/LeaseHolder"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "telemetry",
+          "default": "telemetry",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "seq",
+        "lease",
+        "estop",
+        "drive",
+        "joints",
+        "cpu_temp_c"
+      ],
+      "title": "Telemetry",
+      "type": "object"
+    },
+    "TrackSpeeds": {
+      "additionalProperties": false,
+      "description": "Speed of each track, -1..1, after the speed cap.",
+      "properties": {
+        "left": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Left",
+          "type": "number"
+        },
+        "right": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Right",
+          "type": "number"
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "title": "TrackSpeeds",
+      "type": "object"
+    },
+    "VideoInventory": {
+      "additionalProperties": false,
+      "description": "Ports, not URLs: the client joins them to whatever host it reached the robot on.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "rtsp_port": {
+          "title": "Rtsp Port",
+          "type": "integer"
+        },
+        "whep_port": {
+          "title": "Whep Port",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "whep_port",
+        "rtsp_port"
+      ],
+      "title": "VideoInventory",
+      "type": "object"
+    }
+  },
+  "description": "Not sent on the wire: a single root so one schema file carries every shared type.\n\nExported in serialization mode so fields with defaults (like `type`) are required in the\ngenerated TypeScript, which lets the UI narrow unions on `type`.",
+  "properties": {
+    "client_message": {
+      "discriminator": {
+        "mapping": {
+          "acquire": "#/$defs/Acquire",
+          "clear_estop": "#/$defs/ClearEStop",
+          "drive": "#/$defs/Drive",
+          "estop": "#/$defs/EStop",
+          "joint": "#/$defs/MoveJoint",
+          "release": "#/$defs/Release"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Acquire"
+        },
+        {
+          "$ref": "#/$defs/Release"
+        },
+        {
+          "$ref": "#/$defs/Drive"
+        },
+        {
+          "$ref": "#/$defs/MoveJoint"
+        },
+        {
+          "$ref": "#/$defs/EStop"
+        },
+        {
+          "$ref": "#/$defs/ClearEStop"
+        }
+      ],
+      "title": "Client Message"
+    },
+    "inventory": {
+      "$ref": "#/$defs/Inventory"
+    },
+    "server_message": {
+      "discriminator": {
+        "mapping": {
+          "event": "#/$defs/Event",
+          "telemetry": "#/$defs/Telemetry"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Telemetry"
+        },
+        {
+          "$ref": "#/$defs/Event"
+        }
+      ],
+      "title": "Server Message"
+    }
+  },
+  "required": [
+    "client_message",
+    "server_message",
+    "inventory"
+  ],
+  "title": "Protocol",
+  "type": "object"
+}

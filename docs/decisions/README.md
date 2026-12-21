@@ -1,0 +1,9 @@
+# Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| 0001 | [Record decisions](0001-record-decisions.md) | accepted |
+| 0002 | [Project type and stage](0002-type-and-stage.md) | accepted |
+| 0003 | [uv workspace, Vite + Preact](0003-uv-workspace-and-preact.md) | accepted |
+| 0004 | [Video over WebRTC through mediamtx](0004-video-through-mediamtx.md) | proposed |
+| 0005 | [robot.toml is the source of truth for fitted parts](0005-robot-toml-source-of-truth.md) | accepted |

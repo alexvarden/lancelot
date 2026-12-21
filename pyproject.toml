@@ -1,0 +1,111 @@
+[project]
+name = "lancelot"
+version = "0.1.0"
+description = "Lancelot: an open robotics platform for the Adeept RaspTank"
+requires-python = ">=3.13"
+dependencies = ["lancelot-protocol", "lancelot-robot", "lancelot-client"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+lancelot-protocol = { workspace = true }
+lancelot-robot = { workspace = true }
+lancelot-client = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "import-linter>=2.1",
+    "pytest-cov>=6.0",
+    "radon>=6.0",
+    "interrogate>=1.7",
+    "pre-commit>=4.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["reference"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C90", "N", "PL", "PT", "D"]
+ignore = ["PLR2004", "D1"]  # missing docstrings are interrogate's job
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["PLR2004", "D", "PLR0913"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+files = ["packages", "scripts"]
+exclude = ["reference/"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "tests"]
+pythonpath = ["."]
+addopts = "--import-mode=importlib --strict-markers"
+markers = [
+  "slow: slower tests, skipped by the pre-commit hook",
+  "live: needs the real robot or another real service; never runs in CI",
+]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+
+[tool.coverage.run]
+branch = true
+source = ["packages/protocol/src", "packages/robot/src", "packages/client/src", "scripts"]
+# Gate scripts are tested, but the test files themselves are not measured.
+
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+[tool.interrogate]
+fail-under = 90
+exclude = ["packages/*/tests", "tests", "reference", "apps"]
+ignore-init-method = true
+ignore-magic = true
+ignore-private = true
+ignore-semiprivate = true
+
+[tool.importlinter]
+root_packages = ["lancelot_protocol", "lancelot_robot", "lancelot_client"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "protocol imports nothing of ours"
+type = "forbidden"
+source_modules = ["lancelot_protocol"]
+forbidden_modules = ["lancelot_robot", "lancelot_client"]
+
+[[tool.importlinter.contracts]]
+name = "client never imports robot"
+type = "forbidden"
+source_modules = ["lancelot_client"]
+forbidden_modules = ["lancelot_robot"]
+
+[[tool.importlinter.contracts]]
+name = "safety core is pure (no hardware, no server)"
+type = "forbidden"
+source_modules = ["lancelot_robot.safety"]
+forbidden_modules = ["lancelot_robot.hal", "lancelot_robot.server", "fastapi"]
+
+[[tool.mypy.overrides]]
+# radon ships no type information; only scripts/crap.py uses it.
+module = ["radon.*"]
+ignore_missing_imports = true

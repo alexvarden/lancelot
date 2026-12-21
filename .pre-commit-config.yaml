@@ -1,0 +1,82 @@
+# Local CI. Install with `make install`.
+#   pre-commit: fast checks on every commit (target: under 30 s)
+#   commit-msg: no AI attribution
+#   pre-push:   the full `make ci` gate
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: ["--branch", "main"]
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+        exclude: ^apps/web/src/gen/
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+      - id: ruff-lint
+        name: ruff lint
+        entry: uv run ruff check
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: import-linter
+        name: import boundaries
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: web-lint-types
+        name: web eslint + tsc
+        entry: bash -c 'pnpm --dir apps/web -s lint && pnpm --dir apps/web -s typecheck'
+        language: system
+        pass_filenames: false
+        files: ^apps/web/
+      - id: no-ai-attribution
+        name: no AI attribution
+        entry: scripts/check-attribution.sh
+        language: script
+        stages: [commit-msg]
+      - id: tests-fast
+        name: unit tests (fast)
+        entry: uv run pytest -q -m "not slow and not live"
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: docs-check
+        name: docs check
+        entry: make docs-check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: no-env-files
+        name: block .env files
+        entry: .env files must not be committed
+        language: fail
+        files: (^|/)\.env$
+      - id: make-ci
+        name: make ci (full gate)
+        entry: make ci
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

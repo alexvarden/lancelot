@@ -1,0 +1,35 @@
+# The full gate on every push to main and every pull request: `make ci`, the same target the
+# pre-push hook runs. Fake hardware only; nothing here touches the robot.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }  # the attribution scan reads the PR's commit range
+      - name: No AI attribution
+        if: github.event_name == 'pull_request'
+        run: scripts/check-attribution.sh --range origin/${{ github.base_ref }}..HEAD
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: apps/web/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: apps/web/pnpm-lock.yaml }
+      - run: uv sync --frozen
+      - run: pnpm --dir apps/web install --frozen-lockfile
+      - run: make ci
