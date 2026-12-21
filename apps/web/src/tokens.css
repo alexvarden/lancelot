@@ -42,6 +42,11 @@
   --danger: #f0524f;
   --danger-soft: rgb(240 82 79 / 18%);
   --focus: #7cc4ff;
+  /* Chart series, in order. Series 1 is the signal colour. */
+  --series-1: #2dd4bf;
+  --series-2: #7cc4ff;
+  --series-3: #c4a5ff;
+  --series-4: #f5b84b;
 }
 
 :root[data-theme="light"],
@@ -60,6 +65,10 @@
   --danger: #c9302c;
   --danger-soft: rgb(201 48 44 / 12%);
   --focus: #1f6fd1;
+  --series-1: #0f8f80;
+  --series-2: #1f6fd1;
+  --series-3: #6b4fd1;
+  --series-4: #a8660b;
 }
 
 @media (prefers-color-scheme: light) {
@@ -78,6 +87,10 @@
     --danger: #c9302c;
     --danger-soft: rgb(201 48 44 / 12%);
     --focus: #1f6fd1;
+    --series-1: #0f8f80;
+    --series-2: #1f6fd1;
+    --series-3: #6b4fd1;
+    --series-4: #a8660b;
   }
 }
 

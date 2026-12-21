@@ -14,3 +14,4 @@ auto.key
 .DS_Store
 bin/
 mediamtx.yml
+logs/

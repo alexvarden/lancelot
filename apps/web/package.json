@@ -10,7 +10,8 @@
     "gen": "json2ts --input src/gen/protocol.schema.json --output src/gen/protocol.ts --bannerComment '/* Generated from packages/protocol by `make gen`. Do not edit. */'"
   },
   "dependencies": {
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "uplot": "^1.6.32"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

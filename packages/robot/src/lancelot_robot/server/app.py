@@ -4,39 +4,51 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from lancelot_protocol.config import RobotConfig
+from lancelot_protocol.history import HistoryResponse, SessionSummary
 from lancelot_protocol.inventory import Inventory, inventory_from_config
 from lancelot_protocol.messages import (
     Acquire,
     ClearEStop,
-    ClientMessage,
     Drive,
     EStop,
     Event,
     EventCode,
     Move,
     MoveJoint,
+    Ping,
+    Pong,
     PowerStatus,
     Release,
     Telemetry,
+    VideoStats,
     client_message_adapter,
 )
 from pydantic import BaseModel, ValidationError
 
 from lancelot_robot.control import ControlLoop
 from lancelot_robot.hal.ports import Hardware
+from lancelot_robot.history.buffer import HistoryBuffer
+from lancelot_robot.history.recorder import Recorder
+from lancelot_robot.history.sessions import SESSION_ID, list_sessions, session_path
 from lancelot_robot.safety import ClientId, Decision, SafetyGovernor
 
 Clock = Callable[[], float]
 TemperatureReader = Callable[[], float | None]
 PowerReader = Callable[[], PowerStatus | None]
+VideoReader = Callable[[], VideoStats | None]
+
+# Robot-wide history is recorded as seen by nobody in particular: lease shows only whether held.
+HISTORY_VIEWER = ClientId("history")
 
 
 class Health(BaseModel):
@@ -55,12 +67,16 @@ class AppDeps:
     clock: Clock
     read_cpu_temp: TemperatureReader
     read_power: PowerReader = lambda: None
+    read_video: VideoReader = lambda: None
+    wall_clock: Clock = time.time
+    sessions_root: Path | None = None
+    session_header: Callable[[], dict[str, object]] = dict
     web_dir: Path | None = None
     run_loops: bool = True
 
 
 @dataclass
-class _Session:
+class _Connection:
     """One connected client. Telemetry is per client because `lease` says you/other."""
 
     client: ClientId
@@ -72,12 +88,36 @@ class _Robot:
     deps: AppDeps
     governor: SafetyGovernor
     loop: ControlLoop
-    sessions: dict[ClientId, _Session] = field(default_factory=dict)
+    recorder: Recorder
+    connections: dict[ClientId, _Connection] = field(default_factory=dict)
     seq: itertools.count[int] = field(default_factory=itertools.count)
     ids: itertools.count[int] = field(default_factory=lambda: itertools.count(1))
 
-    def handle(self, client: ClientId, message: ClientMessage) -> Decision:
-        """Pass one client message to the governor."""
+    def handle(
+        self,
+        client: ClientId,
+        message: Drive | Move | MoveJoint | Acquire | Release | EStop | ClearEStop,
+    ) -> Decision:
+        """Pass one client message to the governor, recording lease changes and refusals."""
+        held_before = self.governor.holder is not None
+        decision = self._dispatch(client, message)
+        self.recorder.lease_changed(held_before, self.governor.holder is not None)
+        if decision.code is not None:
+            self.recorder.event(decision.code.value, decision.detail)
+        return decision
+
+    def disconnect(self, client: ClientId) -> None:
+        """A client left: drop it, free its lease, and end its session if it was driving."""
+        held_before = self.governor.holder is not None
+        self.connections.pop(client, None)
+        self.governor.disconnect(client)
+        self.recorder.lease_changed(held_before, self.governor.holder is not None)
+
+    def _dispatch(
+        self,
+        client: ClientId,
+        message: Drive | Move | MoveJoint | Acquire | Release | EStop | ClearEStop,
+    ) -> Decision:
         match message:
             case Drive() | Move() | MoveJoint():
                 return self._motion(client, message)
@@ -118,6 +158,7 @@ class _Robot:
             joints=dict(latest.joints) if latest else {},
             cpu_temp_c=self.deps.read_cpu_temp(),
             power=self.deps.read_power(),
+            video=self.deps.read_video(),
         )
 
 
@@ -132,20 +173,21 @@ async def _telemetry_loop(robot: _Robot) -> None:
     period = 1 / robot.deps.config.safety.telemetry_hz
     while True:
         seq = next(robot.seq)
-        for session in list(robot.sessions.values()):
-            message = robot.telemetry_for(session.client, seq)
+        robot.recorder.sample(robot.telemetry_for(HISTORY_VIEWER, seq))
+        for connection in list(robot.connections.values()):
+            message = robot.telemetry_for(connection.client, seq)
             try:
-                await session.socket.send_text(message.model_dump_json())
+                await connection.socket.send_text(message.model_dump_json())
             except (WebSocketDisconnect, RuntimeError):
-                robot.sessions.pop(session.client, None)
-                robot.governor.disconnect(session.client)
+                robot.disconnect(connection.client)
         await asyncio.sleep(period)
 
 
 def create_app(deps: AppDeps) -> FastAPI:
     """Build the robot's FastAPI app around one governor and control loop."""
     governor = SafetyGovernor(deps.config, deps.clock())
-    robot = _Robot(deps, governor, ControlLoop(governor, deps.hardware))
+    recorder = Recorder(HistoryBuffer(), deps.wall_clock, deps.sessions_root, deps.session_header)
+    robot = _Robot(deps, governor, ControlLoop(governor, deps.hardware), recorder)
     inventory = inventory_from_config(deps.config)
 
     @asynccontextmanager
@@ -161,6 +203,7 @@ def create_app(deps: AppDeps) -> FastAPI:
         finally:
             for task in tasks:
                 task.cancel()
+            recorder.close()
             deps.hardware.close()
 
     app = FastAPI(title="Lancelot robot", lifespan=lifespan)
@@ -181,26 +224,54 @@ def create_app(deps: AppDeps) -> FastAPI:
         """E-stop over plain HTTP, for when the WebSocket is not available."""
         governor.estop()
         robot.loop.step(deps.clock())
+        recorder.event(EventCode.ESTOP_SET.value, "http")
         return Health(ok=True, estop=True)
+
+    _add_history_routes(app, deps, recorder)
 
     @app.websocket("/ws")
     async def control_socket(socket: WebSocket) -> None:
         """One client: commands in; telemetry and events out."""
         await socket.accept()
         client = ClientId(f"c{next(robot.ids)}")
-        robot.sessions[client] = _Session(client, socket)
+        robot.connections[client] = _Connection(client, socket)
         try:
             while True:
                 await _receive_one(robot, client, socket)
         except WebSocketDisconnect:
             pass
         finally:
-            robot.sessions.pop(client, None)
-            governor.disconnect(client)
+            robot.disconnect(client)
 
     if deps.web_dir and deps.web_dir.is_dir():
         app.mount("/", StaticFiles(directory=deps.web_dir, html=True), name="web")
     return app
+
+
+def _add_history_routes(app: FastAPI, deps: AppDeps, recorder: Recorder) -> None:
+    """`/api/history` and the saved-session endpoints (plan 0009)."""
+
+    @app.get("/api/history")
+    def get_history(since: int = 0) -> HistoryResponse:
+        """The last 10 minutes (or only samples after `since`), column by column."""
+        return recorder.buffer.snapshot(since)
+
+    @app.get("/api/sessions")
+    def get_sessions() -> list[SessionSummary]:
+        """Saved driving sessions, newest first."""
+        return list_sessions(deps.sessions_root) if deps.sessions_root else []
+
+    @app.get("/api/sessions/{sid}")
+    def get_session(sid: str) -> FileResponse:
+        """Download one session (gzip JSON lines). The id is checked before it touches a path."""
+        if not deps.sessions_root or not SESSION_ID.match(sid):
+            raise HTTPException(status_code=404)
+        path = session_path(deps.sessions_root, sid)
+        if not path.is_file():
+            raise HTTPException(status_code=404)
+        return FileResponse(
+            path, media_type="application/gzip", filename=f"lancelot-{sid}.jsonl.gz"
+        )
 
 
 async def _receive_one(robot: _Robot, client: ClientId, socket: WebSocket) -> None:
@@ -210,6 +281,9 @@ async def _receive_one(robot: _Robot, client: ClientId, socket: WebSocket) -> No
     except ValidationError as error:
         reply = Event(code=EventCode.BAD_MESSAGE, detail=str(error.errors()[0]["msg"]))
         await socket.send_text(reply.model_dump_json())
+        return
+    if isinstance(message, Ping):
+        await socket.send_text(Pong(id=message.id).model_dump_json())
         return
     decision = robot.handle(client, message)
     if decision.code is not None:

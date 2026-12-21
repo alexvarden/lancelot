@@ -76,7 +76,7 @@ guarantees hold for the server as it really runs, not only for the governor.
 
 ## Acceptance criteria
 
-- [ ] Alex sees the webcam picture in the harness at http://lancelot.local:8000 on the Mac and on
+- [x] Alex sees the webcam picture in the harness at http://lancelot.local:8000 on the Mac and on
       a phone, on the home Wi-Fi.
 - [ ] Measured and recorded: fps (target ≥ 25), glass-to-glass latency (target ≤ 300 ms median),
       ffmpeg + mediamtx CPU, SoC temperature after 10 minutes of streaming.
@@ -99,3 +99,4 @@ None.
 - 2026-12-21: Alex: "turning is sorted" with `max_turn_speed` 1.0.
 - 2026-12-21: Measured (see `docs/hardware.md`): 28.5-30 fps, 4% dropped in Chrome, ffmpeg 56% of one core, 57.4 °C, latency 398 ms → 298 ms median after setting `jitterBufferTarget = 0` and ffmpeg `-fflags nobuffer -flags low_delay`. ADR 0004 accepted. `throttled=0x50000` (past under-voltage) flagged to Alex.
 - 2026-12-21: Scope addition. Alex asked for a battery readout; the green HAT has no ADC (schematic: PCA9685, L298, LM324, GS2678 buck feeding the Pi from the batteries). Alex chose "free readout": the Pi's live under-voltage and throttling flags in telemetry and the page. INA219 for real voltage/charge stays an option for 0007.
+- 2026-12-21: Alex can see the video on his phone. Pi powered over USB-C.

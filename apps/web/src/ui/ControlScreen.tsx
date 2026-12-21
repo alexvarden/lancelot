@@ -33,6 +33,9 @@ export function ControlScreen({ robot, mock = false }: ControlScreenProps) {
       <div class="top">
         <header class="bar">
           <h1 class="name">{fitted?.name ?? "Lancelot"}</h1>
+          <a class="btn btn-quiet history-link" href="#/history">
+            History
+          </a>
           <ThemeToggle />
         </header>
         {alert && (

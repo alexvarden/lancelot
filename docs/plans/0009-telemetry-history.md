@@ -1,6 +1,6 @@
 # 0009 — Telemetry history and session logs
 
-Status: approved
+Status: done
 Created: 2026-12-21
 Prototype: required → a graphs page on recorded sample data (docs/prototypes/0002-history.md)
 Branch: plan/0009-telemetry-history
@@ -77,28 +77,28 @@ without changing the history code.
 
 ## Tasks
 
-- [ ] Prototype: history page on a recorded sample (a real 2-minute drive, saved as a fixture);
+- [x] Prototype: history page on a recorded sample (a real 2-minute drive, saved as a fixture);
       Alex reviews
-- [ ] Channel flattening and units table, with tests
-- [ ] Rolling history buffer + `/api/history`, with tests (window, since, eviction)
-- [ ] Session logger (batching, rotation per session, retention), with tests on a temp directory
-- [ ] `/api/sessions` + download
-- [ ] `ping`/`pong`; mediamtx API on localhost → video bitrate and viewers channels
-- [ ] History page with uPlot: synced graphs, cursor readout, window, pause, events, themes
-- [ ] ADR (uPlot); screenshots at 768 / 1280 / 1920 in both themes; Playwright smoke
-- [ ] Docs: RUNNING.md (history, logs, retention), hardware.md (SD use), journal
+- [x] Channel flattening and units table, with tests
+- [x] Rolling history buffer + `/api/history`, with tests (window, since, eviction)
+- [x] Session logger (batching, rotation per session, retention), with tests on a temp directory
+- [x] `/api/sessions` + download
+- [x] `ping`/`pong`; mediamtx API on localhost → video bitrate and viewers channels
+- [x] History page with uPlot: synced graphs, cursor readout, window, pause, events, themes
+- [x] ADR (uPlot); screenshots at 768 / 1280 / 1920 in both themes; Playwright smoke
+- [x] Docs: RUNNING.md (history, logs, retention), hardware.md (SD use), journal
 
 ## Acceptance criteria
 
-- [ ] After 5 minutes of driving, `#/history` on the Mac shows track speeds, tilt, temperature
+- [x] After 5 minutes of driving, `#/history` on the Mac shows track speeds, tilt, temperature
       with power marks, and link/video health over that time, with events marked. Alex agrees it
       reads well.
-- [ ] Reloading the page keeps the history (it comes from the robot).
-- [ ] A session file exists for that drive, reads back to the same samples (test), and the
+- [x] Reloading the page keeps the history (it comes from the robot).
+- [x] A session file exists for that drive, reads back to the same samples (test), and the
       retention rule deletes the oldest files (test).
-- [ ] Adding a fake numeric field to telemetry in a test makes a new channel appear in
+- [x] Adding a fake numeric field to telemetry in a test makes a new channel appear in
       `/api/history`, with no change to history code.
-- [ ] Robot CPU for the recorder stays under 5% of one core (measured); `make ci` passes.
+- [x] Robot CPU for the recorder stays under 5% of one core (measured); `make ci` passes.
 
 ## Evals affected
 
@@ -116,3 +116,9 @@ RUNNING.md, `docs/hardware.md` (SD use), ADR (uPlot), `DESIGN.md` (history page)
   build"; position = leave out for now (no sensor); history = robot plus session logs; layout =
   separate history page.
 - 2026-12-21: Alex: "approved" (30 days / 2 GB retention as drafted).
+- 2026-12-21: Started. Prototype data: a seeded synthetic 2-minute drive (batteries charging, so no real drive to record yet); swapped for a real recording once Alex has driven.
+- 2026-12-21: Alex: "can we add power draw ?". No sensor for it: Pi 4 firmware has no PMIC readout ("Command not registered"), no current sensing on Pi or green HAT. Needs an INA219/INA226 on the battery lead (address set to 0x41/0x44 to avoid the PCA9685). Added a labelled placeholder "Battery" group (voltage, watts) to the prototype; the real sensor is a robot.toml part + scan step in 0007, and appears in history with no history code change.
+- 2026-12-21: Alex: "im not buying that" (no INA219/INA226). Placeholder battery graph removed. Power stays the Pi's under-voltage/throttle flags; no power-draw channel.
+- 2026-12-21: Prototype approved. Alex: "approved, build it".
+- 2026-12-21: Built and deployed. Robot: 10 channels at 10 Hz (latched "since boot" power flags dropped from the timeline after they swamped the power chart), events, sessions following the lease, mediamtx API on localhost only (refused from the LAN), video bitrate/viewers from it. First real session: Alex driving, 32.3 s, 6.5 KB. Recorder cost: server 5.0% of one core vs 3.3% before. Tests: 84 Python (8 history core, 5 server history, 3 video stats), coverage 90.13%; e2e 8/8 including the history page. Waiting on Alex's view of the live page after a 5-minute drive (first acceptance criterion).
+- 2026-12-21: Alex: "yes - happy with the readouts". Done.

@@ -47,11 +47,11 @@ export function useLiveRobot(): Robot {
       };
       ws.onmessage = (event: MessageEvent<string>) => {
         const message = JSON.parse(event.data) as ServerMessage;
-        setView((v) =>
-          message.type === "telemetry"
-            ? { ...v, telemetry: message }
-            : { ...v, events: [...v.events, { atMs: Date.now(), code: message.code, detail: message.detail }].slice(-EVENTS_KEPT) },
-        );
+        if (message.type === "telemetry") {
+          setView((v) => ({ ...v, telemetry: message }));
+        } else if (message.type === "event") {
+          setView((v) => ({ ...v, events: [...v.events, { atMs: Date.now(), code: message.code, detail: message.detail }].slice(-EVENTS_KEPT) }));
+        }
       };
     };
     connect();

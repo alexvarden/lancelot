@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8000
     web_dir: Path | None = None
+    # Where driving sessions are saved; None turns session logs off (dev and tests).
+    sessions_dir: Path | None = None
+    # Written by `make sync` so each session records which code was running.
+    commit_file: Path = Path(".commit")
 
 
 def load_robot_config(path: Path) -> RobotConfig:

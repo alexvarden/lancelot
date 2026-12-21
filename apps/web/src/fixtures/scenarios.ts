@@ -29,6 +29,7 @@ const telemetry: Telemetry = {
   joints: { camera_tilt: 40 },
   cpu_temp_c: 57.4,
   power: powerOk,
+  video: { bitrate_kbps: 2010, viewers: 1 },
 };
 
 const base: RobotView = {
