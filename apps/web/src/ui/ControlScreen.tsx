@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Robot } from "../robot/model";
+import { DriveMode } from "./DriveMode";
 import { EStop } from "./EStop";
 import { Joystick } from "./Joystick";
 import { LeaseControl } from "./LeaseControl";
@@ -14,10 +15,47 @@ import { VideoPane } from "./VideoPane";
 export interface ControlScreenProps {
   robot: Robot;
   mock?: boolean;
+  /** Open straight into drive mode (prototype links). */
+  startInDrive?: boolean;
+}
+
+function enterFullscreen(): void {
+  // Not every browser allows it (iPhone Safari doesn't for pages): drive mode works either way.
+  document.documentElement.requestFullscreen?.().catch(() => undefined);
+}
+
+function leaveFullscreen(): void {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
 }
 
 /** The control page: video, drive, tilt, stop and status. Layout per DESIGN.md. */
-export function ControlScreen({ robot, mock = false }: ControlScreenProps) {
+export function ControlScreen({ robot, mock = false, startInDrive = false }: ControlScreenProps) {
+  const [driving, setDriving] = useState(startInDrive);
+  if (driving) {
+    return (
+      <DriveMode
+        robot={robot}
+        mock={mock}
+        onExit={() => {
+          leaveFullscreen();
+          setDriving(false);
+        }}
+      />
+    );
+  }
+  return (
+    <Dashboard
+      robot={robot}
+      mock={mock}
+      onDrive={() => {
+        enterFullscreen();
+        setDriving(true);
+      }}
+    />
+  );
+}
+
+function Dashboard({ robot, mock, onDrive }: { robot: Robot; mock: boolean; onDrive(): void }) {
   const { view, actions } = robot;
   const [sheetOpen, setSheetOpen] = useState(false);
   const t = view.telemetry;
@@ -33,6 +71,9 @@ export function ControlScreen({ robot, mock = false }: ControlScreenProps) {
       <div class="top">
         <header class="bar">
           <h1 class="name">{fitted?.name ?? "Lancelot"}</h1>
+          <button class="btn btn-signal drive-link" onClick={onDrive}>
+            Drive
+          </button>
           <a class="btn btn-quiet history-link" href="#/history">
             History
           </a>
