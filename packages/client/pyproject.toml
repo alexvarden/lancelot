@@ -3,7 +3,13 @@ name = "lancelot-client"
 version = "0.1.0"
 description = "Python client for driving Lancelot from the Mac (plan 0008)"
 requires-python = ">=3.13"
-dependencies = ["lancelot-protocol"]
+dependencies = [
+    "lancelot-protocol",
+    "websockets>=13",
+    "httpx>=0.28",
+    "numpy>=2",
+    "opencv-python>=4.10",
+]
 
 [build-system]
 requires = ["hatchling"]

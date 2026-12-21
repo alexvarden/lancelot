@@ -1,0 +1,20 @@
+[project]
+name = "lancelot-agent"
+version = "0.1.0"
+description = "Agent loop for Lancelot: perceive, decide, control (plan 0014)"
+requires-python = ">=3.13"
+dependencies = [
+    "lancelot-protocol",
+    "lancelot-client",
+    "ollama>=0.4",
+    "pydantic>=2",
+    "httpx>=0.28",
+    "opencv-python>=4.10",
+    "ultralytics>=8.3",
+    "pillow>=11",
+    "numpy>=2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
