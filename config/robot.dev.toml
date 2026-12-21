@@ -1,0 +1,27 @@
+# Dev config for `make dev`: fake hardware, so the values only shape the UI and tests.
+name = "lancelot-dev"
+
+[drive]
+left = { enable = 17, forward = 18, backward = 27 }
+right = { enable = 4, forward = 14, backward = 15 }
+max_speed = 0.6
+
+[servos]
+address = 0x40
+
+[[servos.joints]]
+name = "cam_pan"
+channel = 14
+min_deg = 30
+max_deg = 150
+centre_deg = 90
+
+[[servos.joints]]
+name = "cam_tilt"
+channel = 11
+min_deg = 60
+max_deg = 140
+centre_deg = 90
+
+[camera]
+path = "cam"

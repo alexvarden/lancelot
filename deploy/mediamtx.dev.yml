@@ -1,0 +1,14 @@
+# mediamtx for `make dev`: ffmpeg publishes a test pattern to the `cam` path over RTSP,
+# and browsers read it back over WebRTC (WHEP) on :8889. The robot config (plan 0004) swaps the
+# publisher for the `rpiCamera` source.
+logLevel: warn
+rtmp: no
+hls: no
+srt: no
+moq: no
+api: no
+rtspAddress: :8554
+webrtcAddress: :8889
+webrtcAllowOrigins: ['*']
+paths:
+  cam: {}

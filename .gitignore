@@ -1,0 +1,28 @@
+# Adeept's code and PDFs: their copyright, kept locally for reference only (design decision 10)
+reference/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.json
+
+# Web
+node_modules/
+apps/web/dist/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+robot.toml
+
+# mediamtx writes these when a protocol needing TLS is on
+auto.crt
+auto.key
+
+.DS_Store

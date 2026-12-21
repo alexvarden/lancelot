@@ -1,0 +1,19 @@
+# Starting point for the real robot. Pins and channels come from Adeept's code and are hints only:
+# `make scan` (plan 0003) confirms each part and writes the real robot.toml.
+# Any section can be removed: a missing part is "not fitted".
+name = "lancelot"
+
+[drive]
+# Adeept motor B = left (enable 17, pins 27/18); motor A = right (enable 4, pins 14/15).
+# Forward/backward per side is unverified: Adeept's own labels are inconsistent.
+left = { enable = 17, forward = 18, backward = 27 }
+right = { enable = 4, forward = 14, backward = 15 }
+max_speed = 0.6
+
+[servos]
+i2c_bus = 1
+address = 0x40
+# Joints are added by the scan once each channel's movement is confirmed.
+
+[camera]
+path = "cam"
