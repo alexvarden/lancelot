@@ -24,13 +24,14 @@ function useHash(): string {
 }
 
 function MockScreen({ id }: { id: string }) {
-  const scenario = scenarios.find((s) => s.id === id) ?? scenarios[0];
+  const [scenarioId, mode] = id.split("/");
+  const scenario = scenarios.find((s) => s.id === scenarioId) ?? scenarios[0];
   if (!scenario) return <StatesIndex />;
-  return <MockRobotScreen key={scenario.id} view={scenario.view} />;
+  return <MockRobotScreen key={id} view={scenario.view} drive={mode === "drive"} />;
 }
 
-function MockRobotScreen({ view }: { view: (typeof scenarios)[number]["view"] }) {
-  return <ControlScreen robot={useMockRobot(view)} mock />;
+function MockRobotScreen({ view, drive }: { view: (typeof scenarios)[number]["view"]; drive: boolean }) {
+  return <ControlScreen robot={useMockRobot(view)} mock startInDrive={drive} />;
 }
 
 const mockSessions = [

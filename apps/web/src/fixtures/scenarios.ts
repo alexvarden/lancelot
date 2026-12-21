@@ -115,6 +115,28 @@ export const scenarios: Scenario[] = [
     },
   },
   {
+    id: "obstacle-near",
+    title: "Obstacle ahead",
+    note: "Something 12 cm ahead: forward blocked, reverse and turning still work.",
+    view: {
+      ...base,
+      telemetry: { ...telemetry, range: { distance_m: 0.12 }, obstacle: "near" },
+      events: [...base.events, { atMs: 5100, code: "obstacle_stop", detail: "" }],
+    },
+  },
+  {
+    id: "close",
+    title: "Getting close",
+    note: "32 cm ahead: amber, not yet blocking.",
+    view: { ...base, telemetry: { ...telemetry, range: { distance_m: 0.32 } } },
+  },
+  {
+    id: "no-reading",
+    title: "No distance reading",
+    note: "Ultrasonic silent for a second: forward blocked until it reads again.",
+    view: { ...base, telemetry: { ...telemetry, range: { distance_m: null }, obstacle: "no_reading" } },
+  },
+  {
     id: "loading",
     title: "Connecting",
     note: "First load: nothing known yet.",

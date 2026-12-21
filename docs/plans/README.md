@@ -16,7 +16,7 @@
 | 0008 | Stretch: Python client and examples |
 | 0007 | [Sensors and obstacle stop](0007-sensors-and-obstacle-stop.md) (done) |
 | 0009 | [Telemetry history and session logs](0009-telemetry-history.md) (done) |
-| 0010 | [Phone drive mode: full-screen video with controls on top](0010-phone-video-overlay.md) (approved, next) |
+| 0010 | [Phone drive mode: full-screen video with controls on top](0010-phone-video-overlay.md) (done) |
 | 0011 | [World model spike](0011-world-model-spike.md) (draft, after 0010) |
 | 0011 | [Detector benchmark spike](0011-detector-benchmark.md) (draft) |
 

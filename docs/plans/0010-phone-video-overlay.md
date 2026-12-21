@@ -1,6 +1,6 @@
 # 0010 — Phone drive mode: full-screen video with controls on top
 
-Status: approved
+Status: done
 Created: 2026-12-21
 Prototype: required → docs/prototypes/0003-phone-overlay.md
 Branch: plan/0010-phone-overlay
@@ -61,19 +61,19 @@ the dashboard.
 
 ## Tasks
 
-- [ ] Prototype in the phone layout on mock data (incl. 0007 states); record; Alex reviews on phone
-- [ ] Build: layout, fullscreen, wake lock, manifest; gallery fixtures
-- [ ] E2E at phone size, portrait and landscape (Chromium, WebKit); screenshots read
-- [ ] Docs: DESIGN.md (phone layout), prototype record, journal
+- [x] Prototype in the phone layout on mock data (incl. 0007 states); record; Alex reviews on phone
+- [x] Build: layout, fullscreen, wake lock, manifest; gallery fixtures
+- [x] E2E at phone size, portrait and landscape (Chromium, WebKit); screenshots read
+- [x] Docs: DESIGN.md (phone layout), prototype record, journal
 
 ## Acceptance criteria
 
-- [ ] On Alex's phone held portrait, in drive mode: the video is as large as it fits (Fit) or
+- [x] On Alex's phone held portrait, in drive mode: the video is as large as it fits (Fit) or
       fills (Fill); joystick, tilt, STOP, status and take-control are all reachable with thumbs;
       nothing hidden under the notch. Alex agrees it's better.
-- [ ] Every mock state renders in drive mode, portrait and landscape, light and dark, with
+- [x] Every mock state renders in drive mode, portrait and landscape, light and dark, with
       nothing off-screen (checked).
-- [ ] `make ci` passes, including the new e2e.
+- [x] `make ci` passes, including the new e2e.
 
 ## Evals affected
 
@@ -92,3 +92,5 @@ DESIGN.md, apps/web README, prototype record, journal.
   new everyday layout. Fit/Fill added because a 16:9 picture filling a portrait screen would crop
   about two-thirds of the width. Order agreed: 0007 robot side, then the 0010 prototype (with
   0007's readouts), then the UI for both.
+- 2026-12-21: Started after 0007 (Alex: "commit 0007 and start 0010"). Prototype on mock data, including 0007's obstacle states.
+- 2026-12-21: Alex: "this is great, merge". Done. Prototype and build were the same components, so the live robot already had drive mode. E2E 10/10 (three runs).

@@ -3,6 +3,8 @@
  * desktop widths, in dark and light. A component without fixtures isn't finished (dev-frontend).
  */
 import type { ComponentType } from "preact";
+import { DistanceReadout } from "./ui/DistanceReadout";
+import { distanceFixtures } from "./ui/DistanceReadout.fixtures";
 import { EStop } from "./ui/EStop";
 import { estopFixtures } from "./ui/EStop.fixtures";
 import { EventLog } from "./ui/EventLog";
@@ -12,6 +14,8 @@ import { joystickFixtures } from "./ui/Joystick.fixtures";
 import { LeaseControl } from "./ui/LeaseControl";
 import { leaseFixtures } from "./ui/LeaseControl.fixtures";
 import { eventFixtures, panelFixtures, stripFixtures } from "./ui/scenarioFixtures";
+import { StatusChip } from "./ui/StatusChip";
+import { chipFixtures } from "./ui/StatusChip.fixtures";
 import { StatusStrip } from "./ui/StatusStrip";
 import { TelemetryPanel } from "./ui/TelemetryPanel";
 import { TiltControl } from "./ui/TiltControl";
@@ -43,6 +47,8 @@ const entries: Entry[] = [
   entry("StatusStrip", StatusStrip, stripFixtures),
   entry("TelemetryPanel", TelemetryPanel, panelFixtures),
   entry("EventLog", EventLog, eventFixtures),
+  entry("DistanceReadout", DistanceReadout, distanceFixtures),
+  entry("StatusChip", StatusChip, chipFixtures),
 ];
 
 const WIDTHS = [390, 768, 1280];

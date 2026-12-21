@@ -15,7 +15,7 @@ export function StatesIndex() {
       <ul class="index-list">
         {scenarios.map((s) => (
           <li key={s.id}>
-            <a href={`#/mock/${s.id}`}>{s.title}</a>
+            <a href={`#/mock/${s.id}`}>{s.title}</a> (<a href={`#/mock/${s.id}/drive`}>drive mode</a>)
             <span class="muted"> · {s.note}</span>
           </li>
         ))}

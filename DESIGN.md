@@ -63,3 +63,17 @@ window (1, 5 or 10 minutes) and a synced cursor that reads every value. Events a
 across every chart (red for stop, amber for power, grey otherwise) and a list beneath. Series take
 `--series-1…4` in order; flags draw as filled steps in the danger and warn colours. Times are
 24-hour British. A channel the page doesn't know still draws, under its group name.
+
+## Drive mode (phone, plan 0010)
+
+Entered from the **Drive** button on a phone; Exit leaves. Always dark (controls sit over black
+video). Portrait first:
+
+- **Top:** status chip (link, power), Fit/Fill and Exit, then STOP on the right.
+- **Alert banner** beneath.
+- **The picture:** full width; Fit shows the whole frame, Fill crops to fill the space. The
+  distance readout sits in its bottom-left corner (calm, amber under 40 cm, red when blocking).
+- **Bottom:** joystick under the left thumb, tilt under the right, Take control between them.
+
+Landscape: the picture fills the screen and everything floats over it. Safe-area insets keep
+controls clear of the notch and home bar. The status panel is a pull-up sheet from the chip.
