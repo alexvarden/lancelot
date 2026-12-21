@@ -157,7 +157,7 @@ class Telemetry(_Message):
     drive: TrackSpeeds | None
     joints: dict[str, float]
     cpu_temp_c: float | None
-    power: PowerStatus | None
+    power: PowerStatus | None = None
     video: VideoStats | None = None
     range: RangeReading | None = None
     line: LineReading | None = None

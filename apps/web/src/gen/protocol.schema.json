@@ -666,7 +666,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "range": {
           "anyOf": [

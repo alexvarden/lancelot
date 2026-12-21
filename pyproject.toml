@@ -3,7 +3,7 @@ name = "lancelot"
 version = "0.1.0"
 description = "Lancelot: an open robotics platform for the Adeept RaspTank"
 requires-python = ">=3.13"
-dependencies = ["lancelot-protocol", "lancelot-robot", "lancelot-client"]
+dependencies = ["lancelot-protocol", "lancelot-robot", "lancelot-client", "lancelot-agent", "lancelot-sim"]
 
 [tool.uv]
 package = false
@@ -15,12 +15,15 @@ members = ["packages/*"]
 lancelot-protocol = { workspace = true }
 lancelot-robot = { workspace = true }
 lancelot-client = { workspace = true }
+lancelot-agent = { workspace = true }
+lancelot-sim = { workspace = true }
 
 [dependency-groups]
 dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pytest>=8.3",
+    "pytest-asyncio>=0.24",
     "httpx>=0.28",
     "import-linter>=2.1",
     "pytest-cov>=6.0",
@@ -58,6 +61,8 @@ exclude = ["reference/"]
 testpaths = ["packages", "tests"]
 pythonpath = ["."]
 addopts = "--import-mode=importlib --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "slow: slower tests, skipped by the pre-commit hook",
   "live: needs the real robot or another real service; never runs in CI",
@@ -66,7 +71,14 @@ filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
 
 [tool.coverage.run]
 branch = true
-source = ["packages/protocol/src", "packages/robot/src", "packages/client/src", "scripts"]
+source = [
+    "packages/protocol/src",
+    "packages/robot/src",
+    "packages/client/src",
+    "packages/agent/src",
+    "packages/sim/src",
+    "scripts",
+]
 # Gate scripts are tested, but the test files themselves are not measured.
 
 omit = ["*/__main__.py"]
@@ -84,7 +96,7 @@ ignore-private = true
 ignore-semiprivate = true
 
 [tool.importlinter]
-root_packages = ["lancelot_protocol", "lancelot_robot", "lancelot_client"]
+root_packages = ["lancelot_protocol", "lancelot_robot", "lancelot_client", "lancelot_agent", "lancelot_sim"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -113,4 +125,20 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # Pi-only apt packages, imported on demand inside hal/real; not installed on the Mac.
 module = ["gpiozero", "gpiozero.*", "smbus2"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Heavy ML deps with no type stubs.
+module = ["ultralytics", "ultralytics.*", "cv2", "websockets", "websockets.*"]
+ignore_missing_imports = true
+
+[[tool.importlinter.contracts]]
+name = "the robot never imports the simulator (MuJoCo must never reach the Pi)"
+type = "forbidden"
+source_modules = ["lancelot_robot", "lancelot_protocol"]
+forbidden_modules = ["lancelot_sim", "mujoco"]
+
+[[tool.mypy.overrides]]
+# MuJoCo ships no type information; only lancelot_sim uses it.
+module = ["mujoco", "mujoco.*"]
 ignore_missing_imports = true

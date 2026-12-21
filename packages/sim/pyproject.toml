@@ -1,0 +1,18 @@
+[project]
+name = "lancelot-sim"
+version = "0.1.0"
+description = "Simulated Lancelot: MuJoCo world behind the robot's hardware ports (Mac only, never on the robot)"
+requires-python = ">=3.13"
+dependencies = [
+    "lancelot-robot",
+    "mujoco>=3",
+    "numpy>=2",
+    "opencv-python>=4.10",
+]
+
+[project.scripts]
+lancelot-sim = "lancelot_sim.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -55,6 +55,7 @@ robot app. They stop once Uvicorn is up.
 | Command | What it does | Needs |
 |---|---|---|
 | `make install` | Python + web dependencies, git hooks | nothing |
+| `make sim` | The robot app on the MuJoCo sim on :8001 (`SCENARIO=...`); see below | nothing (Mac only) |
 | `make dev` | Robot app (fake hardware, `config/robot.dev.toml`) on :8000, mediamtx + ffmpeg test pattern on :8554 (RTSP) / :8889 (WebRTC), Vite on :5173 | ffmpeg, mediamtx |
 | `make ci` | The full gate: lint, import contracts, mypy, tsc, tests + coverage + CRAP, docs, generated types, web build | nothing |
 | `make test` | Python tests only (fake hardware) | nothing |
@@ -76,6 +77,58 @@ $ curl -s http://127.0.0.1:5173/api/inventory
 
 Run the robot app alone against another config: `LANCELOT_CONFIG_PATH=<file> uv run lancelot-robot`.
 `LANCELOT_HARDWARE=real` is refused until plan 0003 adds the drivers.
+
+## The simulator and the agent loop (plans 0014/0015, work in progress)
+
+A MuJoCo world (two rooms, a doorway, furniture, scripted people and a dog) behind the same robot
+server, governor and UI, so the agent loop can be tried with no robot. It runs on the Mac only;
+the robot package never imports it. Port 8001, because 8000 belongs to `make dev`.
+
+```console
+$ make sim SCENARIO=dog_in_room_a
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+$ curl -s http://127.0.0.1:8001/api/sim/pose
+{"x":0.0,"y":0.0,"yaw_deg":0.0}
+$ curl -s http://127.0.0.1:8001/api/sim/detections
+[{"cls":"dog","est_height_m":0.35,"bearing_deg":7.4,"side":"centre","distance_m":0.61,"conf":0.95}]
+```
+
+Scenarios: `empty`, `adult_in_room_b`, `child_in_doorway`, `dog_in_room_a`, `child_and_adult`
+(the default). People are sized so the 15 cm-high camera sees them properly: adult 1.5 m, child
+1.0 m; `est_height_m` is how the agent tells them apart. Detections are empty (`[]`) while
+nobody is in frame. Open **http://127.0.0.1:8001/sim** for the live viewer (overhead view and
+robot camera, MJPEG at 10 fps). Endpoints: `/api/frame` and `/api/frame/overhead` (JPEG),
+`/api/frame/stream` and `/api/frame/overhead/stream` (MJPEG), `/api/sim/detections` and
+`/api/sim/pose` (ground truth, sim only).
+
+The agent loop against the sim, with a scripted LLM (free, no Ollama):
+
+```console
+$ uv run python scripts/agent/prototype.py --sim --port 8001 --scripted --max-steps 6
+=== prototype (live: scripted LLM, frames: http) ===
+<…>
+tool: approach
+action: approach heading 0.0° @ 0.50 for 2.0s
+<…>
+tool: goal_met
+action: goal_met (obstacle_cleared): open space ahead
+goal_met: True
+=== done: 4 steps, goal_met=True ===
+```
+
+Drop `--scripted` for the real LLM: `qwen3.5:35b-a3b` via Ollama, local and free but 21 GB and
+minutes to load; warm it with any call and check `ollama ps` first. Per-call usage appends to
+`evals/agent/prototype-usage.jsonl`. `--offline` needs neither a server nor Ollama.
+`--detector truth|yolo` picks the detections: the sim's ground truth (default with `--sim`, and
+only valid with it) or YOLO (default on a real camera; add `--sim --detector yolo` to test it on
+sim frames). `--scripted` always uses its fake detector.
+
+The sim keeps its state between runs: restart it (Ctrl+C, `make sim`) for a clean start pose.
+
+Known behaviour, unfixed: aimed through the doorway the ultrasonic can get no echo, and the
+governor blocks forward motion after 1 s of that (plan 0007's fail-safe); turning frees it. The
+LLM doesn't yet cope, and it claims goals it hasn't reached. See
+`docs/handover-2026-12-21-agent-loop-and-sim.md` and `docs/reviews/2026-12-21-verification-0014-0015.md`.
 
 ## On the robot
 
@@ -142,6 +195,7 @@ starting point for the real robot's `robot.toml` (git-ignored, written by `make 
 | Point | Command | You'll see | Next step from here |
 |---|---|---|---|
 | No robot (fakes) | `make dev` | Test pattern, fake telemetry | Work on UI or API |
+| No robot, a world to drive in | `make sim SCENARIO=<name>` | `/sim` viewer, ground-truth pose and detections | `scripts/agent/prototype.py --sim --port 8001` |
 | A partly fitted robot | `LANCELOT_CONFIG_PATH=<toml with only [drive]> uv run lancelot-robot` | `/api/inventory` with `joints: []`, `video: null` | Check the UI hides missing parts |
 
 The robot-side step-in points (fresh card → provisioned → scanned) arrive with plans 0003 and 0006.
@@ -178,5 +232,8 @@ ci passed
 - **Forward won't drive but reverse and turning do**: the obstacle stop. The status panel shows
   "Distance ahead" and "Obstacle stop"; "Blocking: no reading" means no echo for 1 s (sensor
   covered or unplugged). `obstacle_stop_m = 0` under `[safety]` in `robot.toml` turns it off.
+- **`address already in use` on 8001 from `make sim`**: an older sim is still running (the sim
+  serves stale state, so detections won't match the scenario you asked for). Find it with
+  `lsof -nP -iTCP:8001 -sTCP:LISTEN` and stop that PID.
 - **Robot SSH times out on `192.168.2.2`**: that was the old Ethernet setup. The robot is now on
   Wi-Fi as `lancelot.local`.

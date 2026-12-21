@@ -17,6 +17,11 @@ install: ## Install Python and web dependencies, and the git hooks
 dev: ## Run the whole stack on the Mac (fake hardware, test-pattern video) at http://127.0.0.1:5173
 	./scripts/dev.sh
 
+SCENARIO ?= child_and_adult
+LABEL ?= before
+sim: ## Run the robot server on the MuJoCo sim at http://127.0.0.1:8001/sim (SCENARIO=empty|adult_in_room_b|child_in_doorway|dog_in_room_a|child_and_adult)
+	LANCELOT_CONFIG_PATH=config/robot.dev.toml LANCELOT_PORT=8001 LANCELOT_SIM_SCENARIO=$(SCENARIO) uv run lancelot-sim
+
 gen: ## Regenerate the UI's TypeScript types from packages/protocol
 	uv run python -m lancelot_protocol.schema $(SCHEMA)
 	$(WEB) -s gen
@@ -43,8 +48,11 @@ test-fast: ## Unit tests only (the pre-commit hook)
 cov: ## Tests with branch coverage (floor 85%); writes coverage.json
 	uv run pytest -q -m "not live" --cov --cov-branch --cov-report=term --cov-report=json:coverage.json
 
+describe-frames: ## Frame-description check: render ten poses and ask the local model (LABEL=before|after; needs Ollama)
+	uv run python -m scripts.sim.describe_frames --label $(LABEL)
+
 crap: cov ## CRAP gate: fail > 30, warn > 15
-	uv run python -m scripts.crap --coverage coverage.json packages/protocol/src packages/robot/src packages/client/src scripts
+	uv run python -m scripts.crap --coverage coverage.json packages/protocol/src packages/robot/src packages/client/src packages/agent/src packages/sim/src scripts
 
 docs-check: ## Package READMEs, plan/ADR indexes, RUNNING.md, docstring coverage
 	uv run python -m scripts.check_docs
@@ -95,4 +103,4 @@ smoke: ## On-robot checks: I2C, webcam, server starts on real hardware, inventor
 ci: lint types crap docs-check check-gen e2e ## Everything the pre-push hook and GitHub Actions run
 	@echo "ci passed"
 
-.PHONY: provision sync deploy restart stop status logs scan scan-sensors smoke help install dev gen check-gen lint types test test-fast cov crap docs-check e2e build ci
+.PHONY: provision sync deploy restart stop status logs scan scan-sensors smoke help install dev sim gen check-gen lint types test test-fast cov crap describe-frames docs-check e2e build ci

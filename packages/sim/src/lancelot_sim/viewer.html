@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><title>lancelot sim</title><style>
+  body { background: #111; color: #ddd; font-family: monospace; margin: 20px; }
+  h1 { font-size: 16px; font-weight: normal; }
+  .views { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; color: #888; }
+  img { background: #000; border: 1px solid #333; display: block; }
+  img.robot { width: 427px; height: 240px; }
+</style></head><body>
+  <h1>lancelot sim</h1>
+  <div class="views">
+    <figure><figcaption>overhead</figcaption>
+      <img src="/api/frame/overhead/stream" alt="overhead view"></figure>
+    <figure><figcaption>robot camera</figcaption>
+      <img class="robot" src="/api/frame/stream" alt="robot camera"></figure>
+  </div>
+</body></html>

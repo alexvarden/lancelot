@@ -194,8 +194,16 @@ async def _telemetry_loop(robot: _Robot) -> None:
         await asyncio.sleep(period)
 
 
-def create_app(deps: AppDeps) -> FastAPI:
-    """Build the robot's FastAPI app around one governor and control loop."""
+def _no_extra_routes(_: FastAPI) -> None:
+    """The robot itself adds nothing beyond its own routes."""
+
+
+def create_app(deps: AppDeps, add_routes: Callable[[FastAPI], None] = _no_extra_routes) -> FastAPI:
+    """Build the robot's FastAPI app around one governor and control loop.
+
+    `add_routes` lets a caller add its own endpoints (the simulator adds its viewer and
+    ground-truth routes) before the UI is mounted at `/`, which would otherwise shadow them.
+    """
     governor = SafetyGovernor(deps.config, deps.clock())
     recorder = Recorder(HistoryBuffer(), deps.wall_clock, deps.sessions_root, deps.session_header)
     safety = deps.config.safety
@@ -261,6 +269,7 @@ def create_app(deps: AppDeps) -> FastAPI:
         finally:
             robot.disconnect(client)
 
+    add_routes(app)
     if deps.web_dir and deps.web_dir.is_dir():
         app.mount("/", StaticFiles(directory=deps.web_dir, html=True), name="web")
     return app
