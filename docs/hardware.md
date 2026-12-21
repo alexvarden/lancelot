@@ -59,3 +59,27 @@ inverted = true
 device = "/dev/video0"
 path = "cam"
 ```
+
+## Video (plan 0004, 2026-12-21)
+
+Webcam MJPEG 1280×720 → ffmpeg (MJPEG decode on the CPU, H.264 on the Pi 4's hardware encoder
+`h264_v4l2m2m`, 2 Mbit/s, 1 s keyframes) → mediamtx v1.22.1 → WebRTC (WHEP) to the browser.
+
+| Measure | Result | How |
+|---|---|---|
+| Frame rate at a client | 28.5 fps (428 frames in 15 s over RTSP); 30 fps in Chrome | `ffmpeg -c copy -f null` on the robot; `getVideoPlaybackQuality()` |
+| Dropped in Chrome | 4% steady (36 of 900 over 30 s); 81 of the first 269 while starting | `getVideoPlaybackQuality()` |
+| Glass-to-glass latency | **298 ms median (297–298, 5 samples)** after tuning; 398 ms (397–399) before | webcam pointed at the page's millisecond clock; page clock minus the clock seen in the video |
+| CPU (% of one of 4 cores) | ffmpeg 56%, mediamtx 6%, robot server 3% | `pidstat` over 30 s |
+| SoC temperature | 57.4 °C after 7½ min streaming | `vcgencmd measure_temp` |
+
+Latency tuning: the browser's jitter buffer target set to 0 (`jitterBufferTarget`), and ffmpeg's
+input buffering off (`-fflags nobuffer -flags low_delay`). Both changed together: about 100 ms
+saved. Further options if needed: hardware MJPEG decode (`mjpeg_v4l2m2m`, also cuts the 56% CPU),
+640×480.
+
+## Power
+
+`vcgencmd get_throttled` read `0x50000` after the first driving session: the Pi had been
+under-voltage and throttled since boot (not at the moment of reading). Check the USB-C supply
+(5.1 V, 3 A) and whether the HAT feeds the Pi from the batteries under motor load.

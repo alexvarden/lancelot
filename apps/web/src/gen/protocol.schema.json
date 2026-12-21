@@ -236,6 +236,37 @@
       "title": "LeaseHolder",
       "type": "string"
     },
+    "Move": {
+      "additionalProperties": false,
+      "description": "Forward (+) / back (-) and turn right (+) / left (-), each -1..1.\n\nThe robot mixes these into track speeds with its own caps (plan 0005), so a joystick and a\nscript send the same simple command. Expires after the deadman time unless repeated.",
+      "properties": {
+        "forward": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Forward",
+          "type": "number"
+        },
+        "turn": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Turn",
+          "type": "number"
+        },
+        "type": {
+          "const": "move",
+          "default": "move",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "forward",
+        "turn"
+      ],
+      "title": "Move",
+      "type": "object"
+    },
     "MoveJoint": {
       "additionalProperties": false,
       "description": "Set a joint's target angle. The robot clamps it and slews towards it.",
@@ -261,6 +292,36 @@
         "deg"
       ],
       "title": "MoveJoint",
+      "type": "object"
+    },
+    "PowerStatus": {
+      "additionalProperties": false,
+      "description": "The Pi's own power flags, the only power reading this robot has.\n\nThe green HAT can't measure the batteries, but it feeds the Pi from them, so a sagging or flat\nbattery shows up here as under-voltage.",
+      "properties": {
+        "throttled_now": {
+          "title": "Throttled Now",
+          "type": "boolean"
+        },
+        "throttled_since_boot": {
+          "title": "Throttled Since Boot",
+          "type": "boolean"
+        },
+        "under_voltage_now": {
+          "title": "Under Voltage Now",
+          "type": "boolean"
+        },
+        "under_voltage_since_boot": {
+          "title": "Under Voltage Since Boot",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "under_voltage_now",
+        "throttled_now",
+        "under_voltage_since_boot",
+        "throttled_since_boot"
+      ],
+      "title": "PowerStatus",
       "type": "object"
     },
     "Release": {
@@ -319,6 +380,16 @@
         "lease": {
           "$ref": "#/$defs/LeaseHolder"
         },
+        "power": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PowerStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "seq": {
           "title": "Seq",
           "type": "integer"
@@ -337,7 +408,8 @@
         "estop",
         "drive",
         "joints",
-        "cpu_temp_c"
+        "cpu_temp_c",
+        "power"
       ],
       "title": "Telemetry",
       "type": "object"
@@ -402,6 +474,7 @@
           "drive": "#/$defs/Drive",
           "estop": "#/$defs/EStop",
           "joint": "#/$defs/MoveJoint",
+          "move": "#/$defs/Move",
           "release": "#/$defs/Release"
         },
         "propertyName": "type"
@@ -415,6 +488,9 @@
         },
         {
           "$ref": "#/$defs/Drive"
+        },
+        {
+          "$ref": "#/$defs/Move"
         },
         {
           "$ref": "#/$defs/MoveJoint"

@@ -21,7 +21,9 @@ from lancelot_protocol.messages import (
     EStop,
     Event,
     EventCode,
+    Move,
     MoveJoint,
+    PowerStatus,
     Release,
     Telemetry,
     client_message_adapter,
@@ -34,6 +36,7 @@ from lancelot_robot.safety import ClientId, Decision, SafetyGovernor
 
 Clock = Callable[[], float]
 TemperatureReader = Callable[[], float | None]
+PowerReader = Callable[[], PowerStatus | None]
 
 
 class Health(BaseModel):
@@ -51,6 +54,7 @@ class AppDeps:
     hardware: Hardware
     clock: Clock
     read_cpu_temp: TemperatureReader
+    read_power: PowerReader = lambda: None
     web_dir: Path | None = None
     run_loops: bool = True
 
@@ -74,16 +78,30 @@ class _Robot:
 
     def handle(self, client: ClientId, message: ClientMessage) -> Decision:
         """Pass one client message to the governor."""
+        match message:
+            case Drive() | Move() | MoveJoint():
+                return self._motion(client, message)
+            case Acquire() | Release() | EStop() | ClearEStop():
+                return self._control(client, message)
+
+    def _motion(self, client: ClientId, message: Drive | Move | MoveJoint) -> Decision:
         now = self.deps.clock()
+        match message:
+            case Drive():
+                return self.governor.drive(client, message, now)
+            case Move():
+                return self.governor.move(client, message, now)
+            case MoveJoint():
+                return self.governor.move_joint(client, message)
+
+    def _control(
+        self, client: ClientId, message: Acquire | Release | EStop | ClearEStop
+    ) -> Decision:
         match message:
             case Acquire():
                 return self.governor.acquire(client)
             case Release():
                 return self.governor.release(client)
-            case Drive():
-                return self.governor.drive(client, message, now)
-            case MoveJoint():
-                return self.governor.move_joint(client, message)
             case EStop():
                 return self.governor.estop()
             case ClearEStop():
@@ -99,6 +117,7 @@ class _Robot:
             drive=latest.drive if latest else None,
             joints=dict(latest.joints) if latest else {},
             cpu_temp_c=self.deps.read_cpu_temp(),
+            power=self.deps.read_power(),
         )
 
 

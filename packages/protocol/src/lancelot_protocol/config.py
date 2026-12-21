@@ -33,7 +33,19 @@ class DriveConfig(_Strict):
     right: MotorPins
     pwm_hz: int = Field(default=1000, ge=50, le=20000)
     max_speed: float = Field(
-        default=0.6, gt=0, le=1, description="Cap applied to every drive command."
+        default=0.6,
+        gt=0,
+        le=1,
+        description="Cap on drive commands with tracks turning the same way.",
+    )
+    max_turn_speed: float = Field(
+        default=1.0,
+        gt=0,
+        le=1,
+        description=(
+            "Cap when the tracks turn opposite ways (spinning on the spot). Skid-steer turns drag "
+            "the tracks sideways and need more torque than rolling."
+        ),
     )
 
 
@@ -87,6 +99,11 @@ class CameraConfig(_Strict):
     """Video is served by mediamtx, not the robot app; this says where to find it."""
 
     device: str = "/dev/video0"
+    width: int = Field(default=1280, ge=160, le=1920)
+    height: int = Field(default=720, ge=120, le=1080)
+    fps: int = Field(default=30, ge=5, le=30)
+    bitrate_kbps: int = Field(default=2000, ge=250, le=8000)
+    encoder: Literal["h264_v4l2m2m", "libx264"] = "h264_v4l2m2m"
     path: str = "cam"
     whep_port: int = 8889
     rtsp_port: int = 8554

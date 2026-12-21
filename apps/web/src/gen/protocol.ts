@@ -1,16 +1,19 @@
 /* Generated from packages/protocol by `make gen`. Do not edit. */
 
-export type ClientMessage = Acquire | Release | Drive | MoveJoint | EStop | ClearEStop;
+export type ClientMessage = Acquire | Release | Drive | Move | MoveJoint | EStop | ClearEStop;
 export type Type = "acquire";
 export type Type1 = "release";
 export type Left = number;
 export type Right = number;
 export type Type2 = "drive";
+export type Forward = number;
+export type Turn = number;
+export type Type3 = "move";
 export type Deg = number;
 export type Name = string;
-export type Type3 = "joint";
-export type Type4 = "estop";
-export type Type5 = "clear_estop";
+export type Type4 = "joint";
+export type Type5 = "estop";
+export type Type6 = "clear_estop";
 export type DeadmanSeconds = number;
 export type MaxSpeed = number;
 export type CentreDeg = number;
@@ -32,8 +35,12 @@ export type Estop = boolean;
  * Who holds the control lease, from the receiving client's point of view.
  */
 export type LeaseHolder = "none" | "you" | "other";
+export type ThrottledNow = boolean;
+export type ThrottledSinceBoot = boolean;
+export type UnderVoltageNow = boolean;
+export type UnderVoltageSinceBoot = boolean;
 export type Seq = number;
-export type Type6 = "telemetry";
+export type Type7 = "telemetry";
 /**
  * Why a command was accepted or refused, or what changed.
  */
@@ -49,7 +56,7 @@ export type EventCode =
   | "not_fitted"
   | "bad_message";
 export type Detail = string;
-export type Type7 = "event";
+export type Type8 = "event";
 
 /**
  * Not sent on the wire: a single root so one schema file carries every shared type.
@@ -84,24 +91,35 @@ export interface Drive {
   type: Type2;
 }
 /**
+ * Forward (+) / back (-) and turn right (+) / left (-), each -1..1.
+ *
+ * The robot mixes these into track speeds with its own caps (plan 0005), so a joystick and a
+ * script send the same simple command. Expires after the deadman time unless repeated.
+ */
+export interface Move {
+  forward: Forward;
+  turn: Turn;
+  type: Type3;
+}
+/**
  * Set a joint's target angle. The robot clamps it and slews towards it.
  */
 export interface MoveJoint {
   deg: Deg;
   name: Name;
-  type: Type3;
+  type: Type4;
 }
 /**
  * Stop everything and latch. Any client may send it, lease or not.
  */
 export interface EStop {
-  type: Type4;
+  type: Type5;
 }
 /**
  * Clear a latched e-stop. Only the lease holder, or anyone when no one holds it.
  */
 export interface ClearEStop {
-  type: Type5;
+  type: Type6;
 }
 /**
  * Everything fitted to the robot, as `GET /api/inventory` returns it.
@@ -146,8 +164,9 @@ export interface Telemetry {
   estop: Estop;
   joints: Joints1;
   lease: LeaseHolder;
+  power: PowerStatus | null;
   seq: Seq;
-  type: Type6;
+  type: Type7;
 }
 /**
  * Speed of each track, -1..1, after the speed cap.
@@ -160,10 +179,22 @@ export interface Joints1 {
   [k: string]: number;
 }
 /**
+ * The Pi's own power flags, the only power reading this robot has.
+ *
+ * The green HAT can't measure the batteries, but it feeds the Pi from them, so a sagging or flat
+ * battery shows up here as under-voltage.
+ */
+export interface PowerStatus {
+  throttled_now: ThrottledNow;
+  throttled_since_boot: ThrottledSinceBoot;
+  under_voltage_now: UnderVoltageNow;
+  under_voltage_since_boot: UnderVoltageSinceBoot;
+}
+/**
  * A reply to one command, or a state change worth showing.
  */
 export interface Event {
   code: EventCode;
   detail: Detail;
-  type: Type7;
+  type: Type8;
 }

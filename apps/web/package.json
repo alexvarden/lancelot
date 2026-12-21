@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --max-warnings 0",
+    "lint": "eslint src e2e --max-warnings 0",
     "gen": "json2ts --input src/gen/protocol.schema.json --output src/gen/protocol.ts --bannerComment '/* Generated from packages/protocol by `make gen`. Do not edit. */'"
   },
   "dependencies": {
@@ -14,7 +14,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "json-schema-to-typescript": "^16.0.0",
     "typescript": "^6.0.3",

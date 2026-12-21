@@ -37,6 +37,7 @@ def _drive(drive: DriveConfig) -> str:
         f"right = {_pins(drive.right)}\n"
         f"pwm_hz = {drive.pwm_hz}\n"
         f"max_speed = {drive.max_speed}\n"
+        f"max_turn_speed = {drive.max_turn_speed}\n"
     )
 
 

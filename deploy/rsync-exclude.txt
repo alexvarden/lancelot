@@ -12,3 +12,5 @@ robot.toml
 auto.crt
 auto.key
 .DS_Store
+bin/
+mediamtx.yml

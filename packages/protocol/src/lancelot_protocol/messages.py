@@ -44,6 +44,18 @@ class Drive(_Message):
     right: Speed
 
 
+class Move(_Message):
+    """Forward (+) / back (-) and turn right (+) / left (-), each -1..1.
+
+    The robot mixes these into track speeds with its own caps (plan 0005), so a joystick and a
+    script send the same simple command. Expires after the deadman time unless repeated.
+    """
+
+    type: Literal["move"] = "move"
+    forward: Speed
+    turn: Speed
+
+
 class MoveJoint(_Message):
     """Set a joint's target angle. The robot clamps it and slews towards it."""
 
@@ -65,7 +77,7 @@ class ClearEStop(_Message):
 
 
 ClientMessage = Annotated[
-    Acquire | Release | Drive | MoveJoint | EStop | ClearEStop, Field(discriminator="type")
+    Acquire | Release | Drive | Move | MoveJoint | EStop | ClearEStop, Field(discriminator="type")
 ]
 client_message_adapter: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
 
@@ -88,6 +100,19 @@ class TrackSpeeds(_Message):
     right: Speed
 
 
+class PowerStatus(_Message):
+    """The Pi's own power flags, the only power reading this robot has.
+
+    The green HAT can't measure the batteries, but it feeds the Pi from them, so a sagging or flat
+    battery shows up here as under-voltage.
+    """
+
+    under_voltage_now: bool
+    throttled_now: bool
+    under_voltage_since_boot: bool
+    throttled_since_boot: bool
+
+
 class Telemetry(_Message):
     """Robot state, sent to every client at `telemetry_hz`."""
 
@@ -98,6 +123,7 @@ class Telemetry(_Message):
     drive: TrackSpeeds | None
     joints: dict[str, float]
     cpu_temp_c: float | None
+    power: PowerStatus | None
 
 
 class EventCode(StrEnum):

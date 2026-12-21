@@ -41,10 +41,11 @@ $ make dev
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 ```
 
-Open http://127.0.0.1:5173 and you should see the plan 0001 harness: a moving colour test pattern
-(over WebRTC from mediamtx) with a running clock, `video: playing · link: open · lease: none`, and
-telemetry updating about 10 times a second. Press **Acquire**, then hold **W** to "drive": the
-telemetry's `drive` shows 0.6 (the speed cap) and returns to 0 about 0.3 s after you let go.
+Open http://127.0.0.1:5173 and you should see the control screen: the moving test pattern (over
+WebRTC from mediamtx), "Take control", the joystick and tilt, and the status panel (wide window)
+or strip (phone width). Take control and drag the joystick up: the panel's "Tracks L / R" shows
+0.60 / 0.60 (the straight-line cap) and returns to 0.00 within about 0.3 s of letting go. Other
+routes: `#/states` (prototype states on mock data), `#/gallery`, `#/harness`.
 
 A few proxy errors (`ECONNREFUSED 127.0.0.1:8000`) in the first second are Vite starting before the
 robot app. They stop once Uvicorn is up.
@@ -57,6 +58,7 @@ robot app. They stop once Uvicorn is up.
 | `make dev` | Robot app (fake hardware, `config/robot.dev.toml`) on :8000, mediamtx + ffmpeg test pattern on :8554 (RTSP) / :8889 (WebRTC), Vite on :5173 | ffmpeg, mediamtx |
 | `make ci` | The full gate: lint, import contracts, mypy, tsc, tests + coverage + CRAP, docs, generated types, web build | nothing |
 | `make test` | Python tests only (fake hardware) | nothing |
+| `make e2e` | Builds the UI, then phone-size Playwright tests (Chromium, WebKit) against the robot server on fakes; part of `make ci` | Playwright browsers (`pnpm --dir apps/web exec playwright install chromium webkit`) |
 | `make gen` | Regenerate `apps/web/src/gen/` from `packages/protocol` | nothing |
 | `make provision` / `sync` / `scan` / `smoke` | Robot setup, code sync, guided hardware scan, on-robot checks (see "On the robot") | the robot on the network |
 | `make help` | List every target | nothing |
@@ -95,15 +97,20 @@ ok    inventory matches robot.toml
 smoke passed
 ```
 
-Drive it (until plan 0006 adds the service): start the server on the robot, then open
-http://lancelot.local:8000.
+Drive it: start video and the server on the robot (transient systemd units until plan 0006
+makes them start on boot), then open http://lancelot.local:8000.
 
 ```console
-$ ssh lancelot@lancelot.local 'cd ~/lancelot && LANCELOT_HARDWARE=real LANCELOT_CONFIG_PATH=robot.toml LANCELOT_HOST=0.0.0.0 LANCELOT_WEB_DIR=apps/web/dist .venv/bin/lancelot-robot'
-INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+$ make video-start        # mediamtx + ffmpeg, config generated from robot.toml
+active
+$ make robot-start        # real hardware, serves the UI
+{"ok":true,"estop":false}
+$ make robot-stop video-stop
 ```
 
-Tracks off the ground the first time after any change. Video from the robot arrives in plan 0004.
+Tracks off the ground the first time after any change. The page shows a millisecond clock under
+the video: point the webcam at the screen and compare the two clocks to measure delay
+(298 ms median on 2026-12-21).
 
 ## Seed data
 
@@ -121,6 +128,11 @@ starting point for the real robot's `robot.toml` (git-ignored, written by `make 
 The robot-side step-in points (fresh card → provisioned → scanned) arrive with plans 0003 and 0006.
 
 ## Checking it works
+
+```console
+$ make e2e
+  6 passed (4.2s)
+```
 
 ```console
 $ make ci

@@ -2,5 +2,4 @@
 
 | # | Prototype | Status | For plan |
 |---|---|---|---|
-
-None yet. The control UI prototype comes with plan 0005.
+| 0001 | [Control UI](0001-control-ui.md) | approved | 0005 |

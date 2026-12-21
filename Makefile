@@ -51,6 +51,9 @@ docs-check: ## Package READMEs, plan/ADR indexes, RUNNING.md, docstring coverage
 	scripts/check-running.sh
 	uv run interrogate packages scripts
 
+e2e: build ## Phone-size end-to-end tests (Chromium, WebKit) against the robot server on fakes
+	$(WEB) exec playwright test
+
 build: ## Build the web UI into apps/web/dist
 	$(WEB) -s build
 
@@ -65,10 +68,22 @@ sync: build ## Copy the code and built UI to the robot and install its venv
 scan: ## Guided hardware scan on the robot; writes ~/lancelot/robot.toml (run in your own terminal)
 	ssh -t $(ROBOT) 'cd $(ROBOT_DIR) && .venv/bin/lancelot-scan'
 
+video-start: ## Start webcam streaming on the robot (mediamtx + ffmpeg) as a transient systemd unit
+	ssh $(ROBOT) 'cd $(ROBOT_DIR) && .venv/bin/lancelot-video-config > mediamtx.yml && sudo systemctl stop lancelot-video 2>/dev/null; sudo systemd-run --quiet --unit=lancelot-video --uid=lancelot --working-directory=$$HOME/lancelot $$HOME/lancelot/bin/mediamtx $$HOME/lancelot/mediamtx.yml && sleep 3 && systemctl is-active lancelot-video'
+
+video-stop: ## Stop webcam streaming on the robot
+	ssh $(ROBOT) 'sudo systemctl stop lancelot-video'
+
+robot-start: ## Start the robot server on real hardware (transient systemd unit), UI at http://lancelot.local:8000
+	ssh $(ROBOT) 'sudo systemctl stop lancelot-robot 2>/dev/null; sudo systemd-run --quiet --unit=lancelot-robot --uid=lancelot --working-directory=$$HOME/lancelot -E LANCELOT_HARDWARE=real -E LANCELOT_CONFIG_PATH=robot.toml -E LANCELOT_HOST=0.0.0.0 -E LANCELOT_WEB_DIR=apps/web/dist $$HOME/lancelot/.venv/bin/lancelot-robot && sleep 3 && curl -sf http://127.0.0.1:8000/api/health'
+
+robot-stop: ## Stop the robot server
+	ssh $(ROBOT) 'sudo systemctl stop lancelot-robot'
+
 smoke: ## On-robot checks: I2C, webcam, server starts on real hardware, inventory matches robot.toml
 	ssh $(ROBOT) 'bash $(ROBOT_DIR)/deploy/smoke.sh'
 
-ci: lint types crap docs-check check-gen build ## Everything the pre-push hook and GitHub Actions run
+ci: lint types crap docs-check check-gen e2e ## Everything the pre-push hook and GitHub Actions run
 	@echo "ci passed"
 
-.PHONY: provision sync scan smoke help install dev gen check-gen lint types test test-fast cov crap docs-check build ci
+.PHONY: provision sync scan smoke video-start video-stop robot-start robot-stop help install dev gen check-gen lint types test test-fast cov crap docs-check e2e build ci
