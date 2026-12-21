@@ -91,7 +91,8 @@ function options(props: ChartProps): uPlot.Options {
     series: [
       { value: (_u, v) => (v == null ? "–" : timeOfDay(v)) },
       ...series.map((s, i) => {
-        const colour = flags ? (i === 0 ? theme.danger : theme.warn) : (theme.series[i % theme.series.length] ?? theme.text);
+        const seriesColour = theme.series[i % theme.series.length] ?? theme.text;
+        const colour = flags && style.alarm ? (i === 0 ? theme.danger : theme.warn) : seriesColour;
         return {
           label: s.name,
           scale: s.unit,

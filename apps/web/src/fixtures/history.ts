@@ -51,6 +51,11 @@ export function syntheticDrive(seed = 7): History {
     "drive.left": channel("speed", "tracks"),
     "drive.right": channel("speed", "tracks"),
     "joint.camera_tilt": channel("°", "joints"),
+    "range.distance_m": channel("m", "range"),
+    "line.left": channel("flag", "line"),
+    "line.middle": channel("flag", "line"),
+    "line.right": channel("flag", "line"),
+    obstacle: channel("flag", "control"),
     cpu_temp_c: channel("°C", "system"),
     "power.under_voltage_now": channel("flag", "power"),
     "power.throttled_now": channel("flag", "power"),
@@ -67,6 +72,14 @@ export function syntheticDrive(seed = 7): History {
     const [left, right] = step && !stopped ? mix(step[2], step[3]) : [0, 0];
     c["drive.left"].values.push(+left.toFixed(3));
     c["drive.right"].values.push(+right.toFixed(3));
+    // Driving towards a box: distance falls while moving forward, the stop holds at 60 s.
+    const ahead = s < 12 ? 1.4 : s < 60 ? Math.max(0.12, 1.4 - (s - 12) * 0.027) : s < 78 ? 0.12 + (s - 66) * 0.05 : 0.9;
+    // The robot reports the median distance, so dropouts don't reach the history.
+    c["range.distance_m"].values.push(+(Math.max(0.12, ahead) + (rand() - 0.5) * 0.01).toFixed(3));
+    c.obstacle.values.push(s >= 58 && s < 67 ? 1 : 0);
+    c["line.left"].values.push(s >= 90 && s < 96 ? 1 : 0);
+    c["line.middle"].values.push(s >= 94 && s < 100 ? 1 : 0);
+    c["line.right"].values.push(s >= 98 && s < 104 ? 1 : 0);
     const tilt = s < 20 ? 40 : s < 35 ? 40 - (s - 20) * 1.5 : s < 95 ? 17.5 : 17.5 + (s - 95) * 2;
     c["joint.camera_tilt"].values.push(+Math.min(80, tilt).toFixed(1));
     temp += (step ? 0.012 : -0.004) + (rand() - 0.5) * 0.04;

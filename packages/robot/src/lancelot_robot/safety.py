@@ -7,6 +7,9 @@ Pure logic. Time comes in as an argument, so tests drive it with exact timestamp
 - E-stop latches: motion is refused until it is cleared.
 - Speeds are capped by `max_speed`; joint targets are clamped to their limits and approached no
   faster than `max_deg_per_second`.
+- Obstacle stop (plan 0007): with a range sensor fitted, forward motion is removed while something
+  is nearer than `obstacle_stop_m`, or while there is no reading at all (fail safe). Reversing and
+  turning on the spot still work, so you can back away.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from lancelot_protocol.messages import (
     LeaseHolder,
     Move,
     MoveJoint,
+    ObstacleReason,
     TrackSpeeds,
 )
 
@@ -47,6 +51,8 @@ class Outputs:
 
     drive: TrackSpeeds | None
     joints: dict[JointName, float]
+    obstacle: ObstacleReason | None = None
+    events: tuple[EventCode, ...] = ()
 
 
 class SafetyGovernor:
@@ -64,6 +70,8 @@ class SafetyGovernor:
         self._joint_targets = {name: j.centre_deg for name, j in self._joints.items()}
         self._joint_positions = dict(self._joint_targets)
         self._last_tick = now_seconds
+        self._nearest_m: float | None = None
+        self._obstacle: ObstacleReason | None = None
 
     @property
     def holder(self) -> ClientId | None:
@@ -151,6 +159,10 @@ class SafetyGovernor:
         self._estop = False
         return Decision(True, EventCode.ESTOP_CLEARED)
 
+    def observe_range(self, nearest_m: float | None) -> None:
+        """The nearest recent distance ahead (None: no valid reading). Called before `tick`."""
+        self._nearest_m = nearest_m
+
     def tick(self, now_seconds: float) -> Outputs:
         """Advance joint slew and the deadman to `now_seconds`; return what hardware should do."""
         elapsed = max(0.0, now_seconds - self._last_tick)
@@ -161,8 +173,30 @@ class SafetyGovernor:
                 self._joint_targets[name],
                 joint.max_deg_per_second * elapsed,
             )
+        obstacle = self._obstacle_reason()
+        events = self._obstacle_events(obstacle)
         drive = self._current_drive(now_seconds) if self._config.drive else None
-        return Outputs(drive=drive, joints=dict(self._joint_positions))
+        if drive is not None and obstacle is not None:
+            drive = _without_forward(drive)
+        return Outputs(
+            drive=drive, joints=dict(self._joint_positions), obstacle=obstacle, events=events
+        )
+
+    def _obstacle_reason(self) -> ObstacleReason | None:
+        stop_m = self._config.safety.obstacle_stop_m
+        if self._config.range is None or stop_m == 0:
+            return None
+        if self._nearest_m is None:
+            return ObstacleReason.NO_READING
+        return ObstacleReason.NEAR if self._nearest_m < stop_m else None
+
+    def _obstacle_events(self, obstacle: ObstacleReason | None) -> tuple[EventCode, ...]:
+        was, self._obstacle = self._obstacle, obstacle
+        if obstacle is not None and was is None:
+            return (EventCode.OBSTACLE_STOP,)
+        if obstacle is None and was is not None:
+            return (EventCode.OBSTACLE_CLEAR,)
+        return ()
 
     def _current_drive(self, now_seconds: float) -> TrackSpeeds:
         if self._estop or self._drive_updated_at is None:
@@ -192,6 +226,15 @@ def mix_move(command: Move, drive: DriveConfig) -> TrackSpeeds:
     turn_share = abs(command.turn) / effort if effort else 0.0
     cap = drive.max_speed + (drive.max_turn_speed - drive.max_speed) * turn_share
     return TrackSpeeds(left=left / largest * cap, right=right / largest * cap)
+
+
+def _without_forward(speeds: TrackSpeeds) -> TrackSpeeds:
+    """Keep the turn and any reversing; drop the forward part of the motion."""
+    forward = (speeds.left + speeds.right) / 2
+    if forward <= 0:
+        return speeds
+    turn = (speeds.left - speeds.right) / 2
+    return TrackSpeeds(left=turn, right=-turn)
 
 
 def _step_towards(position: float, target: float, max_step: float) -> float:

@@ -81,10 +81,13 @@ robot-start: ## Start the robot server on real hardware (transient systemd unit)
 robot-stop: ## Stop the robot server
 	ssh $(ROBOT) 'sudo systemctl stop lancelot-robot'
 
+scan-sensors: ## Re-scan only the ultrasonic and line tracker, merged into robot.toml (your terminal)
+	ssh -t $(ROBOT) 'cd $(ROBOT_DIR) && .venv/bin/lancelot-scan --only sensors'
+
 smoke: ## On-robot checks: I2C, webcam, server starts on real hardware, inventory matches robot.toml
 	ssh $(ROBOT) 'bash $(ROBOT_DIR)/deploy/smoke.sh'
 
 ci: lint types crap docs-check check-gen e2e ## Everything the pre-push hook and GitHub Actions run
 	@echo "ci passed"
 
-.PHONY: provision sync scan smoke video-start video-stop robot-start robot-stop help install dev gen check-gen lint types test test-fast cov crap docs-check e2e build ci
+.PHONY: provision sync scan scan-sensors smoke video-start video-stop robot-start robot-stop help install dev gen check-gen lint types test test-fast cov crap docs-check e2e build ci

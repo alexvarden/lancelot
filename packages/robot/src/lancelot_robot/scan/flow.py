@@ -16,7 +16,9 @@ from lancelot_protocol.config import (
     CameraConfig,
     DriveConfig,
     JointName,
+    LineConfig,
     MotorPins,
+    RangeConfig,
     RobotConfig,
     ServoBoardConfig,
     ServoJoint,
@@ -40,6 +42,10 @@ class MotorChannel:
     pin_a: int
     pin_b: int
 
+
+RANGE_CANDIDATE = (11, 8)  # trigger, echo: Adeept's wiring
+LINE_CANDIDATES = (20, 16, 19)  # Adeept's left, middle, right: confirmed by the scan
+HAND_RANGE_M = (0.10, 0.40)
 
 MOTOR_CHANNELS = (
     MotorChannel("A", enable=4, pin_a=14, pin_b=15),
@@ -94,6 +100,14 @@ class ScanHardware(Protocol):
         """Wait, so servo motion stays slow."""
         ...
 
+    def range_reading(self, trigger: int, echo: int) -> float | None:
+        """A settled distance from the ultrasonic on these pins (median of a few pings)."""
+        ...
+
+    def input_levels(self, pins: tuple[int, ...]) -> tuple[int, ...]:
+        """The current level (0/1) of each pin."""
+        ...
+
 
 @dataclass(frozen=True)
 class JointLimits:
@@ -114,7 +128,62 @@ def run_scan(io: ScanIO, hw: ScanHardware) -> RobotConfig:
     if SERVO_BOARD_ADDRESS in addresses:
         servos = ServoBoardConfig(joints=scan_servos(io, hw))
     drive = scan_tracks(io, hw)
-    return RobotConfig(drive=drive, servos=servos, camera=camera)
+    return RobotConfig(
+        drive=drive,
+        servos=servos,
+        camera=camera,
+        range=scan_range(io, hw),
+        line=scan_line(io, hw),
+    )
+
+
+def scan_range(io: ScanIO, hw: ScanHardware) -> RangeConfig | None:
+    """Check the ultrasonic sees a hand at about 20 cm."""
+    trigger, echo = RANGE_CANDIDATE
+    for _ in range(2):
+        io.ask("Ultrasonic: hold your hand about 20 cm in front of it, then press Enter: ")
+        reading = hw.range_reading(trigger, echo)
+        shown = "no echo" if reading is None else f"{reading * 100:.0f} cm"
+        if reading is not None and HAND_RANGE_M[0] <= reading <= HAND_RANGE_M[1]:
+            io.say(f"Ultrasonic: {shown}. Fitted.")
+            return RangeConfig(trigger=trigger, echo=echo)
+        io.say(f"Ultrasonic read {shown}, expected 10-40 cm.")
+    io.say("Ultrasonic not confirmed: not fitted in this config (the obstacle stop is off).")
+    return None
+
+
+def scan_line(io: ScanIO, hw: ScanHardware) -> LineConfig | None:
+    """Find which pin is which line sensor, and whether a line reads high or low."""
+    if not confirm(
+        io, "Line tracker: robot on a light surface, with something dark to hand? Type yes"
+    ):
+        io.say("Line tracker skipped: not fitted in this config.")
+        return None
+    baseline = hw.input_levels(LINE_CANDIDATES)
+    found: dict[str, tuple[int, int]] = {}
+    for side in ("left", "middle", "right"):
+        io.ask(f"Put something dark under the {side.upper()} sensor only, then press Enter: ")
+        levels = hw.input_levels(LINE_CANDIDATES)
+        changed = [
+            (pin, level)
+            for pin, level, was in zip(LINE_CANDIDATES, levels, baseline, strict=True)
+            if level != was
+        ]
+        if len(changed) != 1:
+            io.say(f"{side}: expected one sensor to change, saw {len(changed)}.")
+            continue
+        found[side] = changed[0]
+    if set(found) != {"left", "middle", "right"} or len({pin for pin, _ in found.values()}) != 3:
+        io.say("Line tracker not confirmed: not fitted in this config.")
+        return None
+    line_level = "high" if found["left"][1] else "low"
+    io.say(f"Line tracker fitted; a line reads {line_level}.")
+    return LineConfig(
+        left=found["left"][0],
+        middle=found["middle"][0],
+        right=found["right"][0],
+        line_level=line_level,
+    )
 
 
 def scan_i2c(io: ScanIO, hw: ScanHardware) -> list[int]:

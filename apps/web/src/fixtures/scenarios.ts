@@ -11,6 +11,7 @@ export const inventory: Inventory = {
   joints: [{ name: "camera_tilt", min_deg: 5, max_deg: 80, centre_deg: 40, inverted: true }],
   video: { path: "cam", whep_port: 8889, rtsp_port: 8554 },
   deadman_seconds: 0.3,
+  sensors: { range: true, line: true, obstacle_stop_m: 0.15 },
 };
 
 const powerOk: PowerStatus = {
@@ -30,6 +31,9 @@ const telemetry: Telemetry = {
   cpu_temp_c: 57.4,
   power: powerOk,
   video: { bitrate_kbps: 2010, viewers: 1 },
+  range: { distance_m: 0.84 },
+  line: { left: false, middle: false, right: false },
+  obstacle: null,
 };
 
 const base: RobotView = {

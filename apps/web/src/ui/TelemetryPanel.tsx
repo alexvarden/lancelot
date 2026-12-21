@@ -1,5 +1,5 @@
 import type { RobotView } from "../robot/model";
-import { leaseStatus, linkStatus, powerStatus, temperature, videoStatus } from "./status";
+import { distanceText, leaseStatus, linkStatus, obstacleStatus, powerStatus, temperature, videoStatus } from "./status";
 import { EventLog } from "./EventLog";
 
 export interface TelemetryPanelProps {
@@ -16,6 +16,10 @@ export function TelemetryPanel({ view }: TelemetryPanelProps) {
     ["Power", powerStatus(t?.power).text, powerStatus(t?.power).tone],
     ["CPU", temperature(t), "muted"],
   ];
+  if (view.inventory?.sensors.range) {
+    rows.push(["Distance ahead", distanceText(t), "muted"]);
+    rows.push(["Obstacle stop", obstacleStatus(t).text, obstacleStatus(t).tone]);
+  }
   if (t?.drive) {
     rows.push(["Tracks L / R", `${t.drive.left.toFixed(2)} / ${t.drive.right.toFixed(2)}`, "muted"]);
   }

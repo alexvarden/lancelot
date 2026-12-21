@@ -109,10 +109,40 @@ class CameraConfig(_Strict):
     rtsp_port: int = 8554
 
 
+class RangeConfig(_Strict):
+    """HC-SR04 ultrasonic distance sensor at the front."""
+
+    kind: Literal["hc-sr04"] = "hc-sr04"
+    trigger: int = Field(ge=0, le=27)
+    echo: int = Field(ge=0, le=27)
+    max_distance_m: float = Field(default=2.5, gt=0.1, le=4)
+
+
+class LineConfig(_Strict):
+    """Three-channel line tracker under the front. `line_level` is the pin level over a line."""
+
+    left: int = Field(ge=0, le=27)
+    middle: int = Field(ge=0, le=27)
+    right: int = Field(ge=0, le=27)
+    line_level: Literal["high", "low"] = "low"
+
+
 class SafetyConfig(_Strict):
-    """Timings the safety governor and server loops run to."""
+    """Timings and limits the safety governor and server loops run to."""
 
     deadman_seconds: float = Field(default=0.3, gt=0, le=5)
+    obstacle_stop_m: float = Field(
+        default=0.15,
+        ge=0,
+        le=1,
+        description="Block forward motion when something is nearer than this. 0 turns it off.",
+    )
+    obstacle_window_seconds: float = Field(
+        default=0.5, gt=0, le=2, description="The nearest reading over this window counts."
+    )
+    range_timeout_seconds: float = Field(
+        default=1.0, gt=0, le=5, description="No valid reading for this long blocks forward."
+    )
     telemetry_hz: float = Field(default=10, gt=0, le=50)
     control_hz: float = Field(default=50, gt=0, le=200)
 
@@ -124,4 +154,6 @@ class RobotConfig(_Strict):
     drive: DriveConfig | None = None
     servos: ServoBoardConfig | None = None
     camera: CameraConfig | None = None
+    range: RangeConfig | None = None
+    line: LineConfig | None = None
     safety: SafetyConfig = SafetyConfig()

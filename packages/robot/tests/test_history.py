@@ -60,12 +60,12 @@ def test_missing_parts_are_skipped_not_zeroed() -> None:
 
 def test_a_new_telemetry_field_becomes_a_channel_without_code_changes() -> None:
     # Plan 0009 acceptance: a sensor added to telemetry shows up in history on its own.
-    class WithRange(Telemetry):
-        range: dict[str, float]
+    class WithImu(Telemetry):
+        imu: dict[str, float]
 
-    extended = WithRange(**TELEMETRY.model_dump(), range={"distance_m": 0.42})
-    assert flatten(extended)["range.distance_m"] == 0.42
-    assert channel_info("range.distance_m").group == "range"
+    extended = WithImu(**TELEMETRY.model_dump(), imu={"yaw_deg": 12.5})
+    assert flatten(extended)["imu.yaw_deg"] == 12.5
+    assert channel_info("imu.yaw_deg").group == "imu"
 
 
 def test_units_and_groups_for_known_channels() -> None:

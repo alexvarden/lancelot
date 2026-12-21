@@ -26,7 +26,7 @@ export function ControlScreen({ robot, mock = false }: ControlScreenProps) {
   const drive = useDriveInput(inControl, actions.move, actions.estop);
   const fitted = view.inventory;
   const canClear = linked && t?.lease !== "other";
-  const alert = alertFor(view.link, t?.power);
+  const alert = alertFor(view.link, t?.power, t);
 
   return (
     <div class="screen">

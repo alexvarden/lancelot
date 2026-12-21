@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { Chart } from "./Chart";
 import type { SessionSummary } from "../gen/protocol";
-import { type History, groupChannels, groupStyle, lastSeconds } from "./model";
+import { type History, groupChannels, groupStyle, lastSeconds, latestValues } from "./model";
 import { useChartTheme } from "./useChartTheme";
 
 export interface HistoryPageProps {
@@ -82,6 +82,18 @@ export function HistoryPage({ robotName, sources, sessions, live }: HistoryPageP
         )}
         <span class="muted history-span readout">{sampleCount} samples</span>
       </div>
+
+      <section class="panel latest" aria-label="Latest readings">
+        <h2 class="panel-title">Now</h2>
+        <dl class="latest-grid">
+          {latestValues(shownSources).map((v) => (
+            <div class="latest-item" key={v.name}>
+              <dt>{v.name}</dt>
+              <dd class="readout">{v.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <div class="history-charts" ref={area}>
         {charts.length === 0 && <p class="muted">Waiting for the robot's history…</p>}

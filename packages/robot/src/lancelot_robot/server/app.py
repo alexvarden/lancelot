@@ -28,6 +28,7 @@ from lancelot_protocol.messages import (
     Ping,
     Pong,
     PowerStatus,
+    RangeReading,
     Release,
     Telemetry,
     VideoStats,
@@ -41,6 +42,7 @@ from lancelot_robot.history.buffer import HistoryBuffer
 from lancelot_robot.history.recorder import Recorder
 from lancelot_robot.history.sessions import SESSION_ID, list_sessions, session_path
 from lancelot_robot.safety import ClientId, Decision, SafetyGovernor
+from lancelot_robot.sensors import RangeFilter
 
 Clock = Callable[[], float]
 TemperatureReader = Callable[[], float | None]
@@ -159,6 +161,13 @@ class _Robot:
             cpu_temp_c=self.deps.read_cpu_temp(),
             power=self.deps.read_power(),
             video=self.deps.read_video(),
+            range=(
+                RangeReading(distance_m=self.loop.range_display(self.deps.clock()))
+                if self.deps.config.range
+                else None
+            ),
+            line=self.deps.hardware.line.read() if self.deps.hardware.line else None,
+            obstacle=latest.obstacle if latest else None,
         )
 
 
@@ -166,6 +175,8 @@ async def _control_loop(robot: _Robot) -> None:
     period = 1 / robot.deps.config.safety.control_hz
     while True:
         robot.loop.step(robot.deps.clock())
+        for code in robot.loop.take_events():
+            robot.recorder.event(code.value)
         await asyncio.sleep(period)
 
 
@@ -187,7 +198,14 @@ def create_app(deps: AppDeps) -> FastAPI:
     """Build the robot's FastAPI app around one governor and control loop."""
     governor = SafetyGovernor(deps.config, deps.clock())
     recorder = Recorder(HistoryBuffer(), deps.wall_clock, deps.sessions_root, deps.session_header)
-    robot = _Robot(deps, governor, ControlLoop(governor, deps.hardware), recorder)
+    safety = deps.config.safety
+    range_filter = (
+        RangeFilter(safety.obstacle_window_seconds, safety.range_timeout_seconds)
+        if deps.config.range
+        else None
+    )
+    loop = ControlLoop(governor, deps.hardware, range_filter)
+    robot = _Robot(deps, governor, loop, recorder)
     inventory = inventory_from_config(deps.config)
 
     @asynccontextmanager

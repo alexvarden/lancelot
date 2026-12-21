@@ -87,6 +87,7 @@ $ make provision          # once; asks for the Pi password the first time only, 
 == reboot needed: yes
 $ make sync               # code + built UI to ~/lancelot, robot venv
 $ make scan               # in your own terminal: batteries in, HAT on, tracks off the ground
+$ make scan-sensors       # only the ultrasonic and line tracker, merged into robot.toml
 $ make smoke
 ok    I2C bus present (/dev/i2c-1)
 ok    servo board answers at 0x40 (needs batteries + HAT switch)
@@ -170,5 +171,8 @@ ci passed
   typescript-eslint supports 7. Don't upgrade it.
 - **`i2cdetect: command not found`** as `lancelot`: it lives in `/usr/sbin`. Use the full path.
 - **Scan refuses `min` above `max`**: the servo runs backwards. Fixed: it now saves `inverted = true`.
+- **Forward won't drive but reverse and turning do**: the obstacle stop. The status panel shows
+  "Distance ahead" and "Obstacle stop"; "Blocking: no reading" means no echo for 1 s (sensor
+  covered or unplugged). `obstacle_stop_m = 0` under `[safety]` in `robot.toml` turns it off.
 - **Robot SSH times out on `192.168.2.2`**: that was the old Ethernet setup. The robot is now on
   Wi-Fi as `lancelot.local`.

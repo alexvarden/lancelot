@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import argparse
 import difflib
 from pathlib import Path
 
-from lancelot_robot.scan.flow import confirm, run_scan
+from lancelot_protocol.config import RobotConfig
+
+from lancelot_robot.scan.flow import ScanHardware, ScanIO, confirm, run_scan, scan_line, scan_range
 from lancelot_robot.scan.hardware import RobotScanHardware
 from lancelot_robot.scan.toml import robot_toml
-from lancelot_robot.settings import Settings
+from lancelot_robot.settings import Settings, load_robot_config
 
 
 class TerminalIO:
@@ -23,13 +26,25 @@ class TerminalIO:
         print(text)
 
 
+def scan_sensors_only(io: ScanIO, hw: ScanHardware, existing: RobotConfig) -> RobotConfig:
+    """Re-scan just the ultrasonic and line tracker, keeping everything else (plan 0007)."""
+    return existing.model_copy(update={"range": scan_range(io, hw), "line": scan_line(io, hw)})
+
+
 def main() -> None:
     """Scan, show the result (and a diff against any existing file), and write on a yes."""
+    parser = argparse.ArgumentParser(description="Guided hardware scan; writes robot.toml.")
+    parser.add_argument("--only", choices=["all", "sensors"], default="all")
+    only = parser.parse_args().only
     io = TerminalIO()
     target = Settings().config_path
     hardware = RobotScanHardware()
     try:
-        config = run_scan(io, hardware)
+        if only == "sensors":
+            existing = load_robot_config(target) if target.exists() else RobotConfig()
+            config = scan_sensors_only(io, hardware, existing)
+        else:
+            config = run_scan(io, hardware)
     finally:
         hardware.close()
     text = robot_toml(config)
