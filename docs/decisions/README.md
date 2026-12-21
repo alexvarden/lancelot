@@ -11,3 +11,4 @@
 | 0007 | [The robot mixes forward/turn into track speeds](0007-robot-side-move-mixing.md) | accepted |
 | 0008 | [uPlot for the history charts](0008-uplot-for-history-charts.md) | accepted |
 | 0009 | [The obstacle stop lives in the governor and fails safe](0009-obstacle-stop-fails-safe.md) | accepted |
+| 0010 | [Drive the motor pins low after any server stop](0010-motors-off-after-any-server-stop.md) | accepted |

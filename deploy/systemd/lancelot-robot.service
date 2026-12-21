@@ -1,0 +1,28 @@
+# The robot server: real hardware, safety governor, UI and API on :8000, session logs.
+# SIGTERM runs the server's shutdown path, which stops the motors and relaxes the servos.
+[Unit]
+Description=Lancelot robot server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=lancelot
+WorkingDirectory=/home/lancelot/lancelot
+Environment=LANCELOT_HARDWARE=real
+Environment=LANCELOT_CONFIG_PATH=robot.toml
+Environment=LANCELOT_HOST=0.0.0.0
+Environment=LANCELOT_PORT=8000
+Environment=LANCELOT_WEB_DIR=apps/web/dist
+Environment=LANCELOT_SESSIONS_DIR=logs
+ExecStart=/home/lancelot/lancelot/.venv/bin/lancelot-robot
+# Runs after the server stops for ANY reason, crashes and kill -9 included: a dead process leaves
+# GPIO pins at their last level, and a clean exit leaves them floating, so this drives every motor
+# pin low with pinctrl (plan 0006, measured). "+" runs this one step as root.
+ExecStopPost=+/home/lancelot/lancelot/.venv/bin/lancelot-motors-off
+KillSignal=SIGTERM
+TimeoutStopSec=5
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

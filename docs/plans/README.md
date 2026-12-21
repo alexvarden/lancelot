@@ -12,8 +12,8 @@
 
 | # | Plan |
 |---|---|
-| 0006 | Deploy loop and autostart |
 | 0008 | Stretch: Python client and examples |
+| 0006 | [Deploy loop and autostart](0006-deploy-and-autostart.md) | done | none |
 | 0007 | [Sensors and obstacle stop](0007-sensors-and-obstacle-stop.md) (done) |
 | 0009 | [Telemetry history and session logs](0009-telemetry-history.md) (done) |
 | 0010 | [Phone drive mode: full-screen video with controls on top](0010-phone-video-overlay.md) (done) |

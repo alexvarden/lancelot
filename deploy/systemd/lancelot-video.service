@@ -1,0 +1,16 @@
+# Webcam → mediamtx (WebRTC/RTSP). Config is regenerated from robot.toml on every start.
+[Unit]
+Description=Lancelot video (mediamtx + ffmpeg)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=lancelot
+WorkingDirectory=/home/lancelot/lancelot
+ExecStartPre=/bin/sh -c '.venv/bin/lancelot-video-config > mediamtx.yml'
+ExecStart=/home/lancelot/lancelot/bin/mediamtx /home/lancelot/lancelot/mediamtx.yml
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

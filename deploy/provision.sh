@@ -21,6 +21,16 @@ else
   echo "already on"
 fi
 
+echo "== serial console off (GPIO 14/15 are motor pins)"
+# Boot text on the serial console would come out of GPIO 14, a motor pin (plan 0006).
+if [ "$(raspi-config nonint get_serial_cons)" = "0" ]; then
+  raspi-config nonint do_serial_cons 1
+  REBOOT=yes
+  echo "turned off (reboot needed)"
+else
+  echo "already off"
+fi
+
 echo "== groups for $USER_NAME"
 for group in gpio i2c video; do
   id -nG "$USER_NAME" | grep -qw "$group" || { usermod -aG "$group" "$USER_NAME"; REBOOT=yes; echo "added $group"; }
@@ -63,5 +73,24 @@ if [ "$("$BIN_DIR/mediamtx" --version 2>/dev/null)" != "$MEDIAMTX_VERSION" ]; th
   rm -rf "$TMP"
 fi
 "$BIN_DIR/mediamtx" --version
+
+echo "== services (start at boot, restart on failure)"
+# The repo copy is the source of truth; make sync puts it on the robot first. Units are only
+# enabled once the code and venv exist, so a fresh card doesn't start half-installed services.
+UNITS="/home/$USER_NAME/lancelot/deploy/systemd"
+if [ -d "$UNITS" ] && [ -x "/home/$USER_NAME/lancelot/.venv/bin/lancelot-robot" ]; then
+  for unit in lancelot-video lancelot-robot; do
+    # Stop a temporary unit of the same name from `make robot-start`/`video-start`, if running.
+    if systemctl show -p FragmentPath "$unit" | grep -q "/run/systemd/transient/"; then
+      systemctl stop "$unit" || true
+    fi
+    install -m 0644 "$UNITS/$unit.service" "/etc/systemd/system/$unit.service"
+  done
+  systemctl daemon-reload
+  systemctl enable --now lancelot-video lancelot-robot >/dev/null 2>&1
+  systemctl is-enabled lancelot-video lancelot-robot | paste -sd" " -
+else
+  echo "skipped until make sync has run"
+fi
 
 echo "== reboot needed: $REBOOT"
